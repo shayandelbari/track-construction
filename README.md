@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Track Construction
+
+A construction project management application built with Next.js, MongoDB, and Clerk authentication.
+
+## Features Checklist
+
+- [x] Authentication with Clerk
+- [x] User permissions system (Owner, Editor, Viewer roles)
+- [x] Project management
+  - [x] Create, view, edit, delete projects
+  - [x] Manage project members and roles
+- [x] Specifications tracking
+  - [x] Create, view, edit, delete specs
+  - [x] Status tracking and updates
+  - [x] Location tagging
+- [x] Comments system
+  - [x] Add comments to specs
+  - [x] Delete comments (own comments or as editor/owner)
+- [x] File management
+  - [x] Upload files to projects or specs
+  - [x] Download and delete files
+- [x] Toast notification system
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18.x or newer
+- MongoDB database (local or Atlas)
+- Clerk account for authentication
+
+### Environment Setup
+
+Create a `.env` file in the root directory with the following:
+
+```
+MONGODB_URI=your_mongodb_connection_string
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+CLERK_SECRET_KEY=your_clerk_secret_key
+```
+
+### Installation
 
 ```bash
+# Install dependencies
+npm install
+
+# Run the development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `/src/app` - Next.js App Router pages and API routes
+- `/src/components` - Reusable UI components
+- `/src/lib` - Utility functions, models, and business logic
+  - `/lib/models` - MongoDB schema definitions
+  - `/lib/api.ts` - Client-side API functions
+  - `/lib/permissions.ts` - Permission system
+  - `/lib/toasts.ts` - Toast notification system
 
-## Learn More
+## Technologies Used
 
-To learn more about Next.js, take a look at the following resources:
+- **Frontend**: Next.js, React, TailwindCSS, Flowbite
+- **Backend**: Next.js API Routes, MongoDB with Mongoose
+- **Authentication**: Clerk
+- **Styling**: TailwindCSS, Flowbite React
+- **Icons**: Heroicons
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
