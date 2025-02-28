@@ -4,22 +4,22 @@ A construction project management application built with Next.js, MongoDB, and C
 
 ## Features Checklist
 
-- [x] Authentication with Clerk
-- [x] User permissions system (Owner, Editor, Viewer roles)
-- [x] Project management
-  - [x] Create, view, edit, delete projects
-  - [x] Manage project members and roles
-- [x] Specifications tracking
-  - [x] Create, view, edit, delete specs
-  - [x] Status tracking and updates
-  - [x] Location tagging
-- [x] Comments system
-  - [x] Add comments to specs
-  - [x] Delete comments (own comments or as editor/owner)
-- [x] File management
-  - [x] Upload files to projects or specs
-  - [x] Download and delete files
-- [x] Toast notification system
+- [ ] Authentication with Clerk
+- [ ] User permissions system (Owner, Editor, Viewer roles)
+- [ ] Project management
+  - [ ] Create, view, edit, delete projects
+  - [ ] Manage project members and roles
+- [ ] Specifications tracking
+  - [ ] Create, view, edit, delete specs
+  - [ ] Status tracking and updates
+  - [ ] Location tagging
+- [ ] Comments system
+  - [ ] Add comments to specs
+  - [ ] Delete comments (own comments or as editor/owner)
+- [ ] File management
+  - [ ] Upload files to projects or specs
+  - [ ] Download and delete files
+- [ ] Toast notification system
 
 ## Getting Started
 
