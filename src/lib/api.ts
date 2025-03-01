@@ -36,7 +36,7 @@ export const projectsApi = {
 
   // Get a specific project by ID
   async getProject(id: string): Promise<IProject> {
-    const response = await fetch(`/api/projects/${id}`);
+    const response = await fetch(`/api/projects?projectId=${id}`);
 
     if (!response.ok) {
       const error = await response.json();
@@ -49,7 +49,7 @@ export const projectsApi = {
 
   // Update a project
   async updateProject(id: string, updates: { name?: string; summary?: string }): Promise<IProject> {
-    const response = await fetch(`/api/projects/${id}`, {
+    const response = await fetch(`/api/projects?projectId=${id}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -68,7 +68,7 @@ export const projectsApi = {
 
   // Delete a project
   async deleteProject(id: string): Promise<void> {
-    const response = await fetch(`/api/projects/${id}`, {
+    const response = await fetch(`/api/projects?projectId=${id}`, {
       method: 'DELETE',
     });
 
@@ -83,7 +83,7 @@ export const projectsApi = {
 export const rolesApi = {
   // Get all roles for a project
   async getRoles(projectId: string): Promise<IUserProjectRole[]> {
-    const response = await fetch(`/api/projects/${projectId}/roles`);
+    const response = await fetch(`/api/projects/roles?projectId=${projectId}`);
 
     if (!response.ok) {
       const error = await response.json();
@@ -96,7 +96,7 @@ export const rolesApi = {
 
   // Add a user to a project
   async addUser(projectId: string, userId: string, role: string): Promise<IUserProjectRole> {
-    const response = await fetch(`/api/projects/${projectId}/roles`, {
+    const response = await fetch(`/api/projects/roles?projectId=${projectId}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -115,7 +115,7 @@ export const rolesApi = {
 
   // Update a user's role
   async updateRole(projectId: string, userId: string, role: string): Promise<IUserProjectRole> {
-    const response = await fetch(`/api/projects/${projectId}/roles/${userId}`, {
+    const response = await fetch(`/api/projects/roles?projectId=${projectId}&userId=${userId}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -134,7 +134,7 @@ export const rolesApi = {
 
   // Remove a user from a project
   async removeUser(projectId: string, userId: string): Promise<void> {
-    const response = await fetch(`/api/projects/${projectId}/roles/${userId}`, {
+    const response = await fetch(`/api/projects/roles?projectId=${projectId}&userId=${userId}`, {
       method: 'DELETE',
     });
 
@@ -149,7 +149,7 @@ export const rolesApi = {
 export const specsApi = {
   // Get all specs for a project
   async getSpecs(projectId: string): Promise<IProjectSpec[]> {
-    const response = await fetch(`/api/projects/${projectId}/specs`);
+    const response = await fetch(`/api/projects/specs?projectId=${projectId}`);
 
     if (!response.ok) {
       const error = await response.json();
@@ -162,7 +162,7 @@ export const specsApi = {
 
   // Get a specific spec
   async getSpec(projectId: string, specId: string): Promise<IProjectSpec> {
-    const response = await fetch(`/api/projects/${projectId}/specs/${specId}`);
+    const response = await fetch(`/api/projects/specs?projectId=${projectId}&specId=${specId}`);
 
     if (!response.ok) {
       const error = await response.json();
@@ -186,7 +186,7 @@ export const specsApi = {
       insights?: string;
     }
   ): Promise<IProjectSpec> {
-    const response = await fetch(`/api/projects/${projectId}/specs`, {
+    const response = await fetch(`/api/projects/specs?projectId=${projectId}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -217,7 +217,7 @@ export const specsApi = {
       insights?: string;
     }
   ): Promise<IProjectSpec> {
-    const response = await fetch(`/api/projects/${projectId}/specs/${specId}`, {
+    const response = await fetch(`/api/projects/specs?projectId=${projectId}&specId=${specId}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -236,7 +236,7 @@ export const specsApi = {
 
   // Delete a spec
   async deleteSpec(projectId: string, specId: string): Promise<void> {
-    const response = await fetch(`/api/projects/${projectId}/specs/${specId}`, {
+    const response = await fetch(`/api/projects/specs?projectId=${projectId}&specId=${specId}`, {
       method: 'DELETE',
     });
 
@@ -251,7 +251,7 @@ export const specsApi = {
 export const commentsApi = {
   // Get all comments for a spec
   async getComments(projectId: string, specId: string): Promise<ISpecComment[]> {
-    const response = await fetch(`/api/projects/${projectId}/specs/${specId}/comments`);
+    const response = await fetch(`/api/projects/specs/comments?projectId=${projectId}&specId=${specId}`);
 
     if (!response.ok) {
       const error = await response.json();
@@ -264,7 +264,7 @@ export const commentsApi = {
 
   // Add a comment to a spec
   async addComment(projectId: string, specId: string, content: string): Promise<ISpecComment> {
-    const response = await fetch(`/api/projects/${projectId}/specs/${specId}/comments`, {
+    const response = await fetch(`/api/projects/specs/comments?projectId=${projectId}&specId=${specId}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -283,7 +283,7 @@ export const commentsApi = {
 
   // Delete a comment
   async deleteComment(projectId: string, specId: string, commentId: string): Promise<void> {
-    const response = await fetch(`/api/projects/${projectId}/specs/${specId}/comments/${commentId}`, {
+    const response = await fetch(`/api/projects/specs/comments?projectId=${projectId}&specId=${specId}&commentId=${commentId}`, {
       method: 'DELETE',
     });
 
@@ -298,9 +298,9 @@ export const commentsApi = {
 export const filesApi = {
   // Get all files for a project
   async getFiles(projectId: string, specId?: string): Promise<IProjectFile[]> {
-    let url = `/api/projects/${projectId}/files`;
+    let url = `/api/projects/files?projectId=${projectId}`;
     if (specId) {
-      url += `?specId=${specId}`;
+      url += `&specId=${specId}`;
     }
 
     const response = await fetch(url);
@@ -316,7 +316,7 @@ export const filesApi = {
 
   // Get a specific file
   async getFile(projectId: string, fileId: string): Promise<IProjectFile> {
-    const response = await fetch(`/api/projects/${projectId}/files/${fileId}`);
+    const response = await fetch(`/api/projects/files?projectId=${projectId}&fileId=${fileId}`);
 
     if (!response.ok) {
       const error = await response.json();
@@ -335,7 +335,7 @@ export const filesApi = {
       formData.append('specId', specId);
     }
 
-    const response = await fetch(`/api/projects/${projectId}/files`, {
+    const response = await fetch(`/api/projects/files?projectId=${projectId}`, {
       method: 'POST',
       body: formData,
     });
@@ -351,7 +351,7 @@ export const filesApi = {
 
   // Delete a file
   async deleteFile(projectId: string, fileId: string): Promise<void> {
-    const response = await fetch(`/api/projects/${projectId}/files/${fileId}`, {
+    const response = await fetch(`/api/projects/files?projectId=${projectId}&fileId=${fileId}`, {
       method: 'DELETE',
     });
 
