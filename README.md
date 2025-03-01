@@ -4,7 +4,7 @@ A construction project management application built with Next.js, MongoDB, and C
 
 ## Features Checklist
 
-- [ ] Authentication with Clerk
+- [x] Authentication with Clerk
 - [ ] User permissions system (Owner, Editor, Viewer roles)
 - [ ] Project management
   - [ ] Create, view, edit, delete projects
@@ -14,8 +14,12 @@ A construction project management application built with Next.js, MongoDB, and C
   - [ ] Status tracking and updates
   - [ ] Location tagging
 - [ ] Comments system
-  - [ ] Add comments to specs
-  - [ ] Delete comments (own comments or as editor/owner)
+  - [ ] Messaging-style interface with infinite scroll
+  - [ ] Support for text messages and single file attachments
+  - [ ] Real-time updates for new messages
+  - [ ] File type restrictions (JPG, PNG, PDF, DOC, DOCX)
+  - [ ] Maximum file size limit (10MB)
+  - [ ] Immutable messages (no editing/deleting)
 - [ ] File management
   - [ ] Upload files to projects or specs
   - [ ] Download and delete files
