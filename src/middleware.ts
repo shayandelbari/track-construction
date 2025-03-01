@@ -1,13 +1,6 @@
-import { authMiddleware } from "@clerk/nextjs";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 
-export default authMiddleware({
-  // Routes that can be accessed while signed out
-  publicRoutes: ["/"],
-  
-  // Routes that can always be accessed, and have
-  // their own authentication built in
-  ignoredRoutes: ["/api/webhook"]
-});
+export default clerkMiddleware()
 
 export const config = {
   matcher: [
