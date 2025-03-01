@@ -1,7 +1,6 @@
-@import "tailwindcss";
-@import "flowbite/base";
-@import "flowbite/components";
-@import "flowbite/utilities";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 @theme {
   --font-sans: var(--font-geist-sans);
