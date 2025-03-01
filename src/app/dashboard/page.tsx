@@ -23,7 +23,7 @@ import {
   LockClosedIcon
 } from '@heroicons/react/24/outline';
 import { projectsApi } from '@/lib/api';
-import { IProject } from '@/lib/models';
+import { IProject } from '@/types/api-types';
 import { useToast } from '@/components/ToastContainer';
 import { ProjectRole } from '@/lib/permissions';
 import { mapApiErrorToToast } from '@/lib/toasts';
@@ -220,7 +220,7 @@ export default function Dashboard() {
   if (!isSignedIn) {
     return (
       <div className="p-8 max-w-4xl mx-auto">
-        <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 p-4 rounded-lg flex items-center">
+        <div className="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-800 text-yellow-800 dark:text-yellow-200 p-4 rounded-lg flex items-center">
           <ExclamationCircleIcon className="h-5 w-5 mr-2" />
           <p>Please sign in to access your projects.</p>
         </div>
@@ -243,8 +243,8 @@ export default function Dashboard() {
           <Spinner size="xl" />
         </div>
       ) : projects.length === 0 ? (
-        <div className="bg-gray-50 border border-gray-200 p-8 rounded-lg text-center">
-          <p className="text-gray-500 mb-4">You don't have any projects yet.</p>
+        <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-8 rounded-lg text-center">
+          <p className="text-gray-500 dark:text-gray-400 mb-4">You don't have any projects yet.</p>
           <Button color="blue" onClick={() => setShowCreateModal(true)}>
             <PlusCircleIcon className="h-5 w-5 mr-2" />
             Create your first project
@@ -263,7 +263,7 @@ export default function Dashboard() {
             </Table.Head>
             <Table.Body>
               {projects.map((project) => (
-                <Table.Row key={project._id.toString()} className="bg-white dark:border-gray-700 dark:bg-gray-800">
+                <Table.Row key={project._id.toString()} className="bg-white dark:bg-gray-800 dark:border-gray-700">
                   <Table.Cell className="font-medium text-gray-900 dark:text-white">
                     {project.name}
                   </Table.Cell>
@@ -366,10 +366,10 @@ export default function Dashboard() {
         <Modal.Body>
           <div className="text-center">
             <ExclamationCircleIcon className="h-16 w-16 text-red-500 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
               Are you sure you want to delete this project?
             </h3>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-gray-500 dark:text-gray-400">
               This action cannot be undone. All project data, specs, files, and comments will be permanently removed.
             </p>
           </div>

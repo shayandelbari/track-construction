@@ -1,4 +1,4 @@
-import { IProject, IUserProjectRole, IProjectSpec, ISpecComment, IProjectFile } from './models';
+import { IProject, IUserProjectRole, IProjectSpec, ISpecComment, IProjectFile } from '../types/api-types';
 
 // API client for projects
 export const projectsApi = {
@@ -360,4 +360,107 @@ export const filesApi = {
       throw new Error(error.error || 'Failed to delete file');
     }
   },
+};
+
+// API client for permissions
+export const permissionsApi = {
+  // Check if a user has access to a project
+  async hasAccess(projectId: string, userId?: string): Promise<boolean> {
+    let url = `/api/permissions?action=hasAccess&projectId=${projectId}`;
+    if (userId) {
+      url += `&userId=${userId}`;
+    }
+    
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to check project access');
+    }
+    
+    const data = await response.json();
+    return data.hasAccess;
+  },
+  
+  // Get a user's role in a project
+  async getRole(projectId: string, userId?: string): Promise<string | null> {
+    let url = `/api/permissions?action=getRole&projectId=${projectId}`;
+    if (userId) {
+      url += `&userId=${userId}`;
+    }
+    
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to get user role');
+    }
+    
+    const data = await response.json();
+    return data.role;
+  },
+  
+  // Check if a user is the owner of a project
+  async isOwner(projectId: string, userId?: string): Promise<boolean> {
+    let url = `/api/permissions?action=isOwner&projectId=${projectId}`;
+    if (userId) {
+      url += `&userId=${userId}`;
+    }
+    
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to check if user is owner');
+    }
+    
+    const data = await response.json();
+    return data.isOwner;
+  },
+  
+  // Check if a user has a specific role in a project
+  async hasRole(projectId: string, role: string, userId?: string): Promise<boolean> {
+    let url = `/api/permissions?action=hasRole&projectId=${projectId}&role=${role}`;
+    if (userId) {
+      url += `&userId=${userId}`;
+    }
+    
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to check user role');
+    }
+    
+    const data = await response.json();
+    return data.hasRole;
+  },
+  
+  // Check if a user has a specific permission in a project
+  async hasPermission(
+    projectId: string, 
+    permission: string, 
+    userId?: string,
+    resourceOwnerId?: string
+  ): Promise<boolean> {
+    let url = `/api/permissions?action=hasPermission&projectId=${projectId}&permission=${permission}`;
+    
+    if (userId) {
+      url += `&userId=${userId}`;
+    }
+    
+    if (resourceOwnerId) {
+      url += `&resourceOwnerId=${resourceOwnerId}`;
+    }
+    
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to check permission');
+    }
+    
+    const data = await response.json();
+    return data.hasPermission;
+  }
 };

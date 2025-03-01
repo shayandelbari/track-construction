@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { SignedIn, SignedOut, useUser } from '@clerk/nextjs';
+import { SignedIn, SignedOut, SignInButton, SignUpButton, useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import { Button } from 'flowbite-react';
 import Link from 'next/link';
@@ -33,16 +33,16 @@ export default function Home() {
               Sign in to access your projects or create a new one
             </p>
             <div className="flex gap-4">
-              <Link href="/sign-in">
+              <SignInButton>
                 <Button color="blue">
                   Sign In
                 </Button>
-              </Link>
-              <Link href="/sign-up">
+              </SignInButton>
+              <SignUpButton>
                 <Button color="gray">
                   Sign Up
                 </Button>
-              </Link>
+              </SignUpButton>
             </div>
           </div>
         </SignedOut>

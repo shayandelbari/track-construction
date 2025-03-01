@@ -1,4 +1,4 @@
-import { UserProjectRole } from './models';
+import { permissionsApi } from './api';
 
 // User roles and their hierarchy
 export enum ProjectRole {
@@ -53,12 +53,12 @@ const permissionRequirements = {
 export async function hasProjectAccess(projectId: string, userId: string): Promise<boolean> {
   if (!projectId || !userId) return false;
   
-  const userRole = await UserProjectRole.findOne({
-    projectId,
-    userId
-  });
-  
-  return !!userRole;
+  try {
+    return await permissionsApi.hasAccess(projectId, userId);
+  } catch (error) {
+    console.error('Error checking project access:', error);
+    return false;
+  }
 }
 
 /**
@@ -70,12 +70,12 @@ export async function hasProjectAccess(projectId: string, userId: string): Promi
 export async function getUserProjectRole(projectId: string, userId: string): Promise<string | null> {
   if (!projectId || !userId) return null;
   
-  const userRole = await UserProjectRole.findOne({
-    projectId,
-    userId
-  });
-  
-  return userRole ? userRole.role : null;
+  try {
+    return await permissionsApi.getRole(projectId, userId);
+  } catch (error) {
+    console.error('Error getting user role:', error);
+    return null;
+  }
 }
 
 /**
@@ -87,13 +87,12 @@ export async function getUserProjectRole(projectId: string, userId: string): Pro
 export async function isProjectOwner(projectId: string, userId: string): Promise<boolean> {
   if (!projectId || !userId) return false;
   
-  const userRole = await UserProjectRole.findOne({
-    projectId,
-    userId,
-    role: ProjectRole.OWNER
-  });
-  
-  return !!userRole;
+  try {
+    return await permissionsApi.isOwner(projectId, userId);
+  } catch (error) {
+    console.error('Error checking if user is owner:', error);
+    return false;
+  }
 }
 
 /**
@@ -106,13 +105,12 @@ export async function isProjectOwner(projectId: string, userId: string): Promise
 export async function hasProjectRole(projectId: string, userId: string, role: string): Promise<boolean> {
   if (!projectId || !userId || !role) return false;
   
-  const userRole = await UserProjectRole.findOne({
-    projectId,
-    userId,
-    role
-  });
-  
-  return !!userRole;
+  try {
+    return await permissionsApi.hasRole(projectId, role, userId);
+  } catch (error) {
+    console.error('Error checking user role:', error);
+    return false;
+  }
 }
 
 /**
@@ -131,26 +129,13 @@ export async function hasPermission(
 ): Promise<boolean> {
   if (!projectId || !userId) return false;
   
-  // Special case: User can always delete their own comments or files
-  if (
-    (permission === Permission.DELETE_COMMENT || permission === Permission.DELETE_FILE) && 
-    resourceOwnerId && 
-    resourceOwnerId === userId
-  ) {
-    return true;
+  try {
+    // Convert the Permission enum to its string value
+    return await permissionsApi.hasPermission(projectId, permission, userId, resourceOwnerId);
+  } catch (error) {
+    console.error('Error checking permission:', error);
+    return false;
   }
-  
-  const userRole = await UserProjectRole.findOne({
-    projectId,
-    userId
-  });
-  
-  if (!userRole) return false;
-  
-  const userRoleLevel = roleHierarchy[userRole.role as ProjectRole] || 0;
-  const requiredLevel = permissionRequirements[permission] || Infinity;
-  
-  return userRoleLevel >= requiredLevel;
 }
 
 /**
