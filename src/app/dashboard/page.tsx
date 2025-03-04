@@ -12,7 +12,8 @@ import {
   Label,
   TextInput,
   Textarea,
-  Tooltip
+  Tooltip,
+  Card
 } from 'flowbite-react';
 import { 
   PencilIcon, 
@@ -20,13 +21,17 @@ import {
   EyeIcon, 
   PlusCircleIcon,
   ExclamationCircleIcon,
-  LockClosedIcon
+  LockClosedIcon,
+  FolderIcon
 } from '@heroicons/react/24/outline';
 import { projectsApi } from '@/lib/api';
 import { IProject } from '@/types/api-types';
 import { useToast } from '@/components/ToastContainer';
 import { ProjectRole } from '@/lib/permissions';
 import { mapApiErrorToToast } from '@/lib/toasts';
+import { useAuth } from '@clerk/nextjs';
+import { permissionsApi } from '@/lib/api';
+import { UserButton } from '@clerk/nextjs';
 
 // Interface for project with role information
 interface ProjectWithRole extends IProject {
@@ -147,27 +152,66 @@ export default function Dashboard() {
     router.push(`/projects/${project._id}`);
   };
 
-  // Edit project
-  const handleEditProject = (project: ProjectWithRole) => {
-    // Only owners can edit projects
-    if (project.role !== ProjectRole.OWNER) {
-      showErrorToast('Only project owners can edit project details');
-      return;
-    }
+  // Check if user can perform an action based on their role
+  const canPerformAction = async (project: ProjectWithRole, requiredRole: ProjectRole): Promise<boolean> => {
+    if (!user?.id) return false;
     
-    router.push(`/projects/${project._id}/edit`);
+    try {
+      const userRole = await permissionsApi.getRole(project._id.toString(), user.id);
+      console.log('User role:', userRole);
+      if (!userRole) return false;
+
+      const roleValues = {
+        [ProjectRole.OWNER]: 3,
+        [ProjectRole.EDITOR]: 2,
+        [ProjectRole.VIEWER]: 1
+      };
+      
+      const userRoleValue = roleValues[userRole as ProjectRole] || 0;
+      const requiredRoleValue = roleValues[requiredRole] || 0;
+      
+      return userRoleValue >= requiredRoleValue;
+    } catch (err) {
+      console.error('Error checking user role:', err);
+      return false;
+    }
+  };
+
+  // Edit project
+  const handleEditProject = async (project: ProjectWithRole) => {
+    if (!user?.id) return;
+    
+    try {
+      const canEdit = await canPerformAction(project, ProjectRole.OWNER);
+      if (!canEdit) {
+        showErrorToast('Only project owners can edit project details');
+        return;
+      }
+      
+      router.push(`/projects/${project._id}/edit`);
+    } catch (err) {
+      console.error('Error checking edit permission:', err);
+      showErrorToast('Failed to check edit permission');
+    }
   };
 
   // Open delete confirmation modal
-  const openDeleteModal = (project: ProjectWithRole) => {
-    // Only owners can delete projects
-    if (project.role !== ProjectRole.OWNER) {
-      showErrorToast('Only project owners can delete projects');
-      return;
-    }
+  const openDeleteModal = async (project: ProjectWithRole) => {
+    if (!user?.id) return;
     
-    setSelectedProject(project);
-    setShowDeleteModal(true);
+    try {
+      const canDelete = await canPerformAction(project, ProjectRole.OWNER);
+      if (!canDelete) {
+        showErrorToast('Only project owners can delete projects');
+        return;
+      }
+      
+      setSelectedProject(project);
+      setShowDeleteModal(true);
+    } catch (err) {
+      console.error('Error checking delete permission:', err);
+      showErrorToast('Failed to check delete permission');
+    }
   };
 
   // Determine badge color based on role
@@ -193,25 +237,9 @@ export default function Dashboard() {
     });
   };
 
-  // Check if user can perform an action
-  const canPerformAction = (project: ProjectWithRole, requiredRole: ProjectRole) => {
-    if (!project.role) return false;
-    
-    const roleValues = {
-      [ProjectRole.OWNER]: 3,
-      [ProjectRole.EDITOR]: 2,
-      [ProjectRole.VIEWER]: 1
-    };
-    
-    const userRoleValue = roleValues[project.role as ProjectRole] || 0;
-    const requiredRoleValue = roleValues[requiredRole] || 0;
-    
-    return userRoleValue >= requiredRoleValue;
-  };
-
   if (!isLoaded) {
     return (
-      <div className="flex justify-center items-center h-96">
+      <div className="flex justify-center items-center h-screen">
         <Spinner size="xl" />
       </div>
     );
@@ -229,95 +257,77 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">My Projects</h1>
-        <Button color="blue" onClick={() => setShowCreateModal(true)}>
-          <PlusCircleIcon className="h-5 w-5 mr-2" />
-          Create Project
-        </Button>
-      </div>
-
-      {loading && projects.length === 0 ? (
-        <div className="flex justify-center items-center h-80">
-          <Spinner size="xl" />
-        </div>
-      ) : projects.length === 0 ? (
-        <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-8 rounded-lg text-center">
-          <p className="text-gray-500 dark:text-gray-400 mb-4">You don't have any projects yet.</p>
+    <div className="h-full bg-gray-50 dark:bg-gray-900">
+      {/* Main Content Area */}
+      <div className="p-8">
+        <div className="flex justify-between items-center mb-8">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">All Projects</h2>
           <Button color="blue" onClick={() => setShowCreateModal(true)}>
             <PlusCircleIcon className="h-5 w-5 mr-2" />
-            Create your first project
+            New Project
           </Button>
         </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <Table hoverable striped>
-            <Table.Head>
-              <Table.HeadCell>Name</Table.HeadCell>
-              <Table.HeadCell>Summary</Table.HeadCell>
-              <Table.HeadCell>Created</Table.HeadCell>
-              <Table.HeadCell>Last Updated</Table.HeadCell>
-              <Table.HeadCell>Your Role</Table.HeadCell>
-              <Table.HeadCell>Actions</Table.HeadCell>
-            </Table.Head>
-            <Table.Body>
-              {projects.map((project) => (
-                <Table.Row key={project._id.toString()} className="bg-white dark:bg-gray-800 dark:border-gray-700">
-                  <Table.Cell className="font-medium text-gray-900 dark:text-white">
+
+        {loading && projects.length === 0 ? (
+          <div className="flex justify-center items-center h-80">
+            <Spinner size="xl" />
+          </div>
+        ) : projects.length === 0 ? (
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-8 rounded-lg text-center">
+            <p className="text-gray-500 dark:text-gray-400 mb-4">You don't have any projects yet.</p>
+            <Button color="blue" onClick={() => setShowCreateModal(true)}>
+              <PlusCircleIcon className="h-5 w-5 mr-2" />
+              Create your first project
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {projects.map((project) => (
+              <Card key={project._id.toString()} className="h-full">
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white">
                     {project.name}
-                  </Table.Cell>
-                  <Table.Cell className="max-w-md truncate">
-                    {project.summary}
-                  </Table.Cell>
-                  <Table.Cell>
-                    {formatDate(project.createdAt)}
-                  </Table.Cell>
-                  <Table.Cell>
-                    {formatDate(project.updatedAt)}
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Badge color={getRoleBadgeColor(project.role)}>
-                      {project.role || (project.creatorId === user?.id ? 'Owner' : 'Member')}
-                    </Badge>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <div className="flex gap-2">
-                      <Button color="gray" size="xs" onClick={() => handleViewProject(project)}>
-                        <EyeIcon className="h-4 w-4" />
-                      </Button>
-                      
-                      {canPerformAction(project, ProjectRole.OWNER) ? (
-                        <Button color="blue" size="xs" onClick={() => handleEditProject(project)}>
-                          <PencilIcon className="h-4 w-4" />
-                        </Button>
-                      ) : (
-                        <Tooltip content="Only owners can edit projects">
-                          <Button color="blue" size="xs" disabled>
-                            <LockClosedIcon className="h-4 w-4" />
-                          </Button>
-                        </Tooltip>
-                      )}
-                      
-                      {canPerformAction(project, ProjectRole.OWNER) ? (
-                        <Button color="red" size="xs" onClick={() => openDeleteModal(project)}>
-                          <TrashIcon className="h-4 w-4" />
-                        </Button>
-                      ) : (
-                        <Tooltip content="Only owners can delete projects">
-                          <Button color="red" size="xs" disabled>
-                            <LockClosedIcon className="h-4 w-4" />
-                          </Button>
-                        </Tooltip>
-                      )}
-                    </div>
-                  </Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
-        </div>
-      )}
+                  </h3>
+                  <Badge color={getRoleBadgeColor(project.role)}>
+                    {project.role || (project.creatorId === user?.id ? 'Owner' : 'Member')}
+                  </Badge>
+                </div>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4 line-clamp-2">
+                  {project.summary}
+                </p>
+                <div className="space-y-2 text-sm text-gray-500 dark:text-gray-400">
+                  <p>Created: {formatDate(project.createdAt)}</p>
+                  <p>Last Updated: {formatDate(project.updatedAt)}</p>
+                </div>
+                <div className="mt-4 flex gap-2">
+                  <Button color="gray" size="xs" onClick={() => handleViewProject(project)}>
+                    <EyeIcon className="h-4 w-4 mr-1" />
+                    View
+                  </Button>
+                  <Button 
+                    color="blue" 
+                    size="xs" 
+                    onClick={() => handleEditProject(project)}
+                    disabled={loading}
+                  >
+                    <PencilIcon className="h-4 w-4 mr-1" />
+                    Edit
+                  </Button>
+                  <Button 
+                    color="red" 
+                    size="xs" 
+                    onClick={() => openDeleteModal(project)}
+                    disabled={loading}
+                  >
+                    <TrashIcon className="h-4 w-4 mr-1" />
+                    Delete
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Create Project Modal */}
       <Modal show={showCreateModal} onClose={() => setShowCreateModal(false)}>
