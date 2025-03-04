@@ -7,10 +7,10 @@ interface ProjectFormProps {
   onSubmit: (data: { name: string; summary: string }) => void;
 }
 
-export default function ProjectForm({ initialData, onSubmit }: ProjectFormProps) {
+export default function ProjectForm({ initialData, onSubmit }: Readonly<ProjectFormProps>) {
   const [formData, setFormData] = useState({
-    name: initialData?.name || '',
-    summary: initialData?.summary || ''
+    name: initialData?.name ?? '',
+    summary: initialData?.summary ?? ''
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { Button, Card, Tabs, Spinner, Badge, Textarea, Avatar, Modal } from 'flowbite-react';
+import { Button, Tabs, Spinner, Badge, Textarea, Avatar, Modal } from 'flowbite-react';
 import { 
   XMarkIcon, 
   TagIcon, 
@@ -21,12 +21,11 @@ import { IProjectSpec, ISpecComment, IProjectFile } from '@/types/api-types';
 import { useToast } from './ToastContainer';
 import { mapApiErrorToToast, ToastType, createToast } from '@/lib/toasts';
 import { commentsApi } from '@/lib/api/index';
-import { specsApi } from '@/lib/api';
+import { specsApi, filesApi } from '@/lib/api';
 import { usersApi } from '@/lib/api/users';
 import { UserData } from '@/app/api/users/route';
 import { useAuth } from '@clerk/nextjs';
 import { formatDistanceToNow, format, isAfter, subDays } from 'date-fns';
-import { filesApi } from '@/lib/api';
 import FileList from './FileList';
 import { useRouter } from 'next/navigation';
 
@@ -35,12 +34,12 @@ interface CommentWithUser extends ISpecComment {
 }
 
 interface SpecPanelProps {
-  spec: IProjectSpec;
-  projectId: string;
-  show: boolean;
-  onClose: () => void;
-  onSpecUpdate?: (specId: string) => void;
-  onSpecDelete?: (specId: string) => void;
+  readonly spec: IProjectSpec;
+  readonly projectId: string;
+  readonly show: boolean;
+  readonly onClose: () => void;
+  readonly onSpecUpdate?: (specId: string) => void;
+  readonly onSpecDelete?: (specId: string) => void;
 }
 
 export default function SpecPanel({ 
@@ -291,9 +290,15 @@ export default function SpecPanel({
   return (
     <>
       {/* Backdrop for closing when clicking outside */}
-      <div 
-        className={`fixed inset-0 ${isFullScreen ? 'bg-black/20 backdrop-blur-sm' : ''} z-40`}
+      <button 
+        className={`fixed inset-0 ${isFullScreen ? 'bg-black/20 backdrop-blur-sm' : ''} z-40 border-0 bg-transparent`}
         onClick={onClose}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            onClose();
+          }
+        }}
+        aria-label="Close panel"
       />
       
       {/* Main panel */}
@@ -446,105 +451,120 @@ export default function SpecPanel({
                   </div>
 
                   {/* Comments List */}
-                  {loading ? (
-                    <div className="flex justify-center py-8">
-                      <Spinner size="lg" />
-                      <span className="ml-3 text-gray-500">Loading comments...</span>
-                    </div>
-                  ) : comments.length > 0 ? (
-                    <div className="space-y-6">
-                      {comments.map((comment) => (
-                        <div 
-                          key={comment._id} 
-                          className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
-                        >
-                          <div className="flex justify-between items-start mb-3">
-                            <div className="flex items-center space-x-3">
-                              <Avatar
-                                img={comment.user?.imageUrl}
-                                alt={comment.user?.fullName || 'User'}
-                                rounded
-                                size="sm"
-                              />
-                              <span className="text-base font-medium text-gray-900 dark:text-white">
-                                {comment.user?.fullName || 'Anonymous User'}
-                              </span>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <span className="text-sm text-gray-500">
-                                {formatCommentDate(comment.createdAt)}
-                              </span>
-                              {userId === comment.userId && (
-                                <div className="flex items-center space-x-1">
-                                  <Button
-                                    color="gray"
-                                    size="xs"
-                                    onClick={() => handleEditComment(comment._id)}
-                                    disabled={isSubmitting}
-                                  >
-                                    <PencilIcon className="h-4 w-4" />
-                                  </Button>
-                                  <Button
-                                    color="gray"
-                                    size="xs"
-                                    onClick={() => openDeleteModal(comment)}
-                                    disabled={isSubmitting}
-                                  >
-                                    <TrashIcon className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                          {editingCommentId === comment._id ? (
-                            <div className="space-y-2">
-                              <Textarea
-                                value={editedContent}
-                                onChange={(e) => setEditedContent(e.target.value)}
-                                rows={3}
-                                className="block w-full"
-                              />
-                              <div className="flex justify-end space-x-2">
-                                <Button
-                                  color="gray"
-                                  size="sm"
-                                  onClick={() => {
-                                    setEditingCommentId(null);
-                                    setEditedContent('');
-                                  }}
-                                  disabled={isSubmitting}
-                                >
-                                  Cancel
-                                </Button>
-                                <Button
-                                  color="blue"
-                                  size="sm"
-                                  onClick={() => handleSaveEdit(comment._id)}
-                                  disabled={isSubmitting || !editedContent.trim()}
-                                >
-                                  {isSubmitting ? (
-                                    <Spinner size="sm" className="mr-2" />
-                                  ) : (
-                                    'Save'
-                                  )}
-                                </Button>
-                              </div>
-                            </div>
-                          ) : (
-                            <p className="text-base text-gray-600 dark:text-gray-300 leading-relaxed break-words">
-                              {comment.content}
-                            </p>
-                          )}
+                  {(() => {
+                    if (loading) {
+                      return (
+                        <div className="flex justify-center py-8">
+                          <Spinner size="lg" />
                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex justify-center items-center py-8">
-                      <p className="text-base text-gray-500 dark:text-gray-400">
-                        No comments yet. Be the first to comment!
-                      </p>
-                    </div>
-                  )}
+                      );
+                    }
+                    
+                    if (comments.length > 0) {
+                      return (
+                        <div className="space-y-6">
+                          {comments.map((comment) => (
+                            <div 
+                              key={comment._id} 
+                              className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
+                            >
+                              <div className="flex justify-between items-start mb-3">
+                                <div className="flex items-center space-x-3">
+                                  <Avatar
+                                    img={comment.user?.imageUrl}
+                                    alt={comment.user?.fullName ?? 'User'}
+                                    rounded
+                                    size="sm"
+                                  />
+                                  <span className="text-base font-medium text-gray-900 dark:text-white">
+                                    {comment.user?.fullName ?? 'Anonymous User'}
+                                  </span>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                  <span className="text-sm text-gray-500">
+                                    {formatCommentDate(comment.createdAt)}
+                                  </span>
+                                  {userId === comment.userId && (
+                                    <div className="flex items-center space-x-1">
+                                      <Button
+                                        color="gray"
+                                        size="xs"
+                                        onClick={() => handleEditComment(comment._id)}
+                                        disabled={isSubmitting}
+                                      >
+                                        <PencilIcon className="h-4 w-4" />
+                                      </Button>
+                                      <Button
+                                        color="gray"
+                                        size="xs"
+                                        onClick={() => openDeleteModal(comment)}
+                                        disabled={isSubmitting}
+                                      >
+                                        <TrashIcon className="h-4 w-4" />
+                                      </Button>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                              {(() => {
+                                if (editingCommentId === comment._id) {
+                                  return (
+                                    <div className="space-y-2">
+                                      <Textarea
+                                        value={editedContent}
+                                        onChange={(e) => setEditedContent(e.target.value)}
+                                        rows={3}
+                                        className="block w-full"
+                                      />
+                                      <div className="flex justify-end space-x-2">
+                                        <Button
+                                          color="gray"
+                                          size="sm"
+                                          onClick={() => {
+                                            setEditingCommentId(null);
+                                            setEditedContent('');
+                                          }}
+                                          disabled={isSubmitting}
+                                        >
+                                          Cancel
+                                        </Button>
+                                        <Button
+                                          color="blue"
+                                          size="sm"
+                                          onClick={() => handleSaveEdit(comment._id)}
+                                          disabled={isSubmitting || !editedContent.trim()}
+                                        >
+                                          {isSubmitting ? (
+                                            <Spinner size="sm" className="mr-2" />
+                                          ) : (
+                                            'Save'
+                                          )}
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  );
+                                } else {
+                                  return (
+                                    <p className="text-base text-gray-600 dark:text-gray-300 leading-relaxed break-words">
+                                      {comment.content}
+                                    </p>
+                                  );
+                                }
+                              })()}
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    } else {
+                      return (
+                        <div className="flex justify-center items-center py-8">
+                          <p className="text-base text-gray-500 dark:text-gray-400">
+                            No comments yet. Be the first to comment!
+                          </p>
+                        </div>
+                      );
+                    }
+                  })()}
                 </Tabs.Item>
 
                 <Tabs.Item title="Files">
@@ -685,4 +705,4 @@ export default function SpecPanel({
       </Modal>
     </>
   );
-} 
+}

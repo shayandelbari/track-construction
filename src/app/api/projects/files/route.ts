@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import dbConnect from '@/lib/db';
-import { ProjectFile, UserProjectRole } from '@/lib/models';
+import { ProjectFile } from '@/lib/models';
 import { 
   hasPermission, 
   Permission, 
@@ -9,9 +9,8 @@ import {
   getUserProjectRole
 } from '@/lib/permissions';
 import { isValidObjectId } from 'mongoose';
-import { writeFile, mkdir } from 'fs/promises';
+import { writeFile, mkdir, unlink } from 'fs/promises';
 import path from 'path';
-import { unlink } from 'fs/promises';
 import busboy from 'busboy';
 import { Readable } from 'stream';
 
@@ -168,7 +167,7 @@ export async function POST(req: NextRequest) {
 
     return new Promise((resolve) => {
       const bb = busboy({
-        headers: { 'content-type': req.headers.get('content-type') || '' },
+        headers: { 'content-type': req.headers.get('content-type') ?? '' },
         limits: { files: 1, fileSize: MAX_FILE_SIZE }
       });
 
@@ -209,7 +208,7 @@ export async function POST(req: NextRequest) {
           }
 
           // Create upload directory and save file
-          const uploadDir = path.join(process.cwd(), 'public', 'uploads', projectId, specId || '');
+          const uploadDir = path.join(process.cwd(), 'public', 'uploads', projectId, specId ?? '');
           await mkdir(uploadDir, { recursive: true });
 
           const fileExtension = ALLOWED_FILE_TYPES[fileType as keyof typeof ALLOWED_FILE_TYPES];
