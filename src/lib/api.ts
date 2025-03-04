@@ -7,16 +7,14 @@ const baseURL = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
 // Create axios instance with default config
 const api = axios.create({
   baseURL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
 
 // Helper function to get headers with auth token
-const getHeaders = (token?: string) => {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
+const getHeaders = (token?: string, isFormData: boolean = false) => {
+  const headers: Record<string, string> = {};
+  if (!isFormData) {
+    headers['Content-Type'] = 'application/json';
+  }
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
@@ -57,7 +55,6 @@ export const projectsApi = {
         params: { projectId: id },
         headers: getHeaders(token),
       });
-      console.log(data);
       return data.project;
     } catch (error: any) {
       throw new Error(error.response?.data?.error || 'Failed to fetch project');
@@ -331,19 +328,16 @@ export const filesApi = {
       formData.append('specId', specId);
     }
 
-    const headers = getHeaders(token);
-    delete headers['Content-Type']; // Remove Content-Type for FormData
-
     try {
-      const { data } = await api.post(`/api/projects/files`, 
+      const { data } = await api.post(`/api/projects/files?projectId=${projectId}`, 
         formData,
         {
-          params: { projectId },
-          headers,
+          headers: getHeaders(token, true)
         }
       );
       return data.file;
     } catch (error: any) {
+      console.error('Upload error:', error);
       throw new Error(error.response?.data?.error || 'Failed to upload file');
     }
   },

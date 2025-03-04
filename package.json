@@ -11,13 +11,21 @@
   "dependencies": {
     "@clerk/nextjs": "^6.12.2",
     "@heroicons/react": "^2.2.0",
+    "@types/busboy": "^1.5.4",
+    "@types/formidable": "^3.4.5",
     "@types/mongoose": "^5.11.96",
     "axios": "^1.8.1",
+    "busboy": "^1.6.0",
+    "class-variance-authority": "^0.7.1",
+    "date-fns": "^4.1.0",
     "flowbite-react": "^0.10.2",
+    "formidable": "^3.5.2",
     "mongoose": "^8.11.0",
+    "multipart": "^0.1.5",
     "next": "15.2.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^3.0.2"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

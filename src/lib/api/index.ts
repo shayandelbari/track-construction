@@ -1,4 +1,4 @@
-import { ISpecComment } from '@/types/api-types';
+import { ISpecComment, IProjectFile } from '@/types/api-types';
 
 interface CommentsApi {
   getComments(specId: string, token?: string): Promise<ISpecComment[]>;
@@ -65,5 +65,70 @@ export const commentsApi: CommentsApi = {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     return data;
+  }
+};
+
+interface FilesApi {
+  getFiles(projectId: string, specId?: string, token?: string): Promise<IProjectFile[]>;
+  getFile(projectId: string, fileId: string, token?: string): Promise<IProjectFile>;
+  uploadFile(projectId: string, file: File, specId?: string, token?: string): Promise<IProjectFile>;
+  deleteFile(projectId: string, fileId: string, token?: string): Promise<void>;
+}
+
+export const filesApi: FilesApi = {
+  getFiles: async (projectId: string, specId?: string, token?: string) => {
+    const params = new URLSearchParams({ projectId });
+    if (specId) params.append('specId', specId);
+    
+    const response = await fetch(`/api/projects/files?${params}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    return data.files;
+  },
+
+  getFile: async (projectId: string, fileId: string, token?: string) => {
+    const response = await fetch(
+      `/api/projects/files?projectId=${projectId}&fileId=${fileId}`,
+      {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      }
+    );
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    return data.file;
+  },
+
+  uploadFile: async (projectId: string, file: File, specId?: string, token?: string) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (specId) {
+      formData.append('specId', specId);
+    }
+
+    const response = await fetch(
+      `/api/projects/files?projectId=${projectId}${specId ? `&specId=${specId}` : ''}`,
+      {
+        method: 'POST',
+        body: formData,
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined
+      }
+    );
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    return data.file;
+  },
+
+  deleteFile: async (projectId: string, fileId: string, token?: string) => {
+    const response = await fetch(
+      `/api/projects/files?projectId=${projectId}&fileId=${fileId}`,
+      {
+        method: 'DELETE',
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      }
+    );
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
   }
 }; 

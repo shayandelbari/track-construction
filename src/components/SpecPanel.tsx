@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Button, Card, Tabs, Spinner, Badge, Textarea, Avatar, Modal } from 'flowbite-react';
 import { 
   XMarkIcon, 
@@ -13,15 +13,22 @@ import {
   PaperAirplaneIcon,
   PencilIcon,
   TrashIcon,
-  ExclamationCircleIcon
+  ExclamationCircleIcon,
+  ExclamationTriangleIcon,
+  ArrowUpTrayIcon
 } from '@heroicons/react/24/outline';
-import { IProjectSpec, ISpecComment } from '@/types/api-types';
+import { IProjectSpec, ISpecComment, IProjectFile } from '@/types/api-types';
 import { useToast } from './ToastContainer';
 import { mapApiErrorToToast, ToastType, createToast } from '@/lib/toasts';
 import { commentsApi } from '@/lib/api/index';
+import { specsApi } from '@/lib/api';
 import { usersApi } from '@/lib/api/users';
 import { UserData } from '@/app/api/users/route';
 import { useAuth } from '@clerk/nextjs';
+import { formatDistanceToNow, format, isAfter, subDays } from 'date-fns';
+import { filesApi } from '@/lib/api';
+import FileList from './FileList';
+import { useRouter } from 'next/navigation';
 
 interface CommentWithUser extends ISpecComment {
   user?: UserData;
@@ -32,9 +39,18 @@ interface SpecPanelProps {
   projectId: string;
   show: boolean;
   onClose: () => void;
+  onSpecUpdate?: (specId: string) => void;
+  onSpecDelete?: (specId: string) => void;
 }
 
-export default function SpecPanel({ spec, projectId, show, onClose }: SpecPanelProps) {
+export default function SpecPanel({ 
+  spec, 
+  projectId, 
+  show, 
+  onClose,
+  onSpecUpdate,
+  onSpecDelete 
+}: SpecPanelProps) {
   const [comments, setComments] = useState<CommentWithUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -44,12 +60,19 @@ export default function SpecPanel({ spec, projectId, show, onClose }: SpecPanelP
   const [editedContent, setEditedContent] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedComment, setSelectedComment] = useState<CommentWithUser | null>(null);
+  const [showSpecDeleteModal, setShowSpecDeleteModal] = useState(false);
   const { userId } = useAuth();
   const { showToast } = useToast();
+  const [files, setFiles] = useState<IProjectFile[]>([]);
+  const [loadingFiles, setLoadingFiles] = useState(true);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
     if (show) {
       fetchSpecDetails();
+      fetchFiles();
     }
   }, [show, spec._id]);
 
@@ -78,6 +101,18 @@ export default function SpecPanel({ spec, projectId, show, onClose }: SpecPanelP
     }
   };
 
+  const fetchFiles = async () => {
+    try {
+      setLoadingFiles(true);
+      const filesData = await filesApi.getFiles(projectId, spec._id);
+      setFiles(filesData);
+    } catch (error: any) {
+      showToast(mapApiErrorToToast(error));
+    } finally {
+      setLoadingFiles(false);
+    }
+  };
+
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case 'completed':
@@ -99,6 +134,17 @@ export default function SpecPanel({ spec, projectId, show, onClose }: SpecPanelP
       month: 'short',
       day: 'numeric'
     });
+  };
+
+  const formatCommentDate = (date: string | Date) => {
+    const commentDate = new Date(date);
+    const thirtyDaysAgo = subDays(new Date(), 30);
+    
+    if (isAfter(commentDate, thirtyDaysAgo)) {
+      return formatDistanceToNow(commentDate, { addSuffix: true });
+    }
+    
+    return format(commentDate, 'MMM d, yyyy');
   };
 
   const handleSubmitComment = async () => {
@@ -185,6 +231,61 @@ export default function SpecPanel({ spec, projectId, show, onClose }: SpecPanelP
     setShowDeleteModal(true);
   };
 
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploading(true);
+      const uploadedFile = await filesApi.uploadFile(projectId, file, spec._id);
+      setFiles(prev => [uploadedFile, ...prev]);
+      showToast(createToast(ToastType.SUCCESS, 'File uploaded successfully'));
+    } catch (error: any) {
+      showToast(mapApiErrorToToast(error));
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleDeleteFile = async (fileId: string) => {
+    try {
+      await filesApi.deleteFile(projectId, fileId);
+      setFiles(prev => prev.filter(file => file._id !== fileId));
+      showToast(createToast(ToastType.SUCCESS, 'File deleted successfully'));
+    } catch (error: any) {
+      showToast(mapApiErrorToToast(error));
+    }
+  };
+
+  const handleEditSpec = () => {
+    if (onSpecUpdate) {
+      onSpecUpdate(spec._id);
+    } else {
+      router.push(`/projects/${projectId}/specs/edit?specId=${spec._id}`);
+    }
+    onClose();
+  };
+
+  const handleDeleteSpec = async () => {
+    try {
+      setIsSubmitting(true);
+      await specsApi.deleteSpec(projectId, spec._id);
+      showToast(createToast(ToastType.SUCCESS, 'Specification deleted successfully'));
+      if (onSpecDelete) {
+        onSpecDelete(spec._id);
+      }
+      setShowSpecDeleteModal(false);
+      onClose();
+    } catch (error: any) {
+      showToast(mapApiErrorToToast(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   if (!show) return null;
 
   return (
@@ -201,16 +302,34 @@ export default function SpecPanel({ spec, projectId, show, onClose }: SpecPanelP
           isFullScreen 
             ? 'inset-4 z-50 rounded-xl flex justify-center' 
             : 'inset-y-4 right-4 w-[600px] rounded-l-xl'
-        } bg-white dark:bg-gray-800 shadow-2xl`}
-        onClick={e => e.stopPropagation()}
+        } bg-white dark:bg-gray-800 shadow-2xl z-50`}
       >
-        <div className={`h-full flex flex-col rounded-xl overflow-hidden ${isFullScreen ? 'w-full max-w-5xl' : 'w-full'}`}>
+        <div 
+          className={`h-full flex flex-col rounded-xl overflow-hidden ${isFullScreen ? 'w-full max-w-5xl' : 'w-full'}`}
+          onClick={(e) => e.stopPropagation()}
+        >
           {/* Header */}
           <div className="flex items-center justify-between px-8 py-6 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
             <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">
               {spec.name}
             </h2>
             <div className="flex items-center space-x-3">
+              <Button
+                color="gray"
+                size="sm"
+                onClick={handleEditSpec}
+                className="px-3"
+              >
+                <PencilIcon className="h-5 w-5" />
+              </Button>
+              <Button
+                color="failure"
+                size="sm"
+                onClick={() => setShowSpecDeleteModal(true)}
+                className="px-3"
+              >
+                <TrashIcon className="h-5 w-5" />
+              </Button>
               <Button
                 color="gray"
                 size="sm"
@@ -353,7 +472,7 @@ export default function SpecPanel({ spec, projectId, show, onClose }: SpecPanelP
                             </div>
                             <div className="flex items-center space-x-2">
                               <span className="text-sm text-gray-500">
-                                {formatDate(comment.createdAt)}
+                                {formatCommentDate(comment.createdAt)}
                               </span>
                               {userId === comment.userId && (
                                 <div className="flex items-center space-x-1">
@@ -429,10 +548,56 @@ export default function SpecPanel({ spec, projectId, show, onClose }: SpecPanelP
                 </Tabs.Item>
 
                 <Tabs.Item title="Files">
-                  <div className="flex justify-center items-center py-8">
-                    <p className="text-base text-gray-500 dark:text-gray-400">
-                      File management will be implemented in a future update.
-                    </p>
+                  <div className="space-y-6">
+                    {/* File Upload */}
+                    <div className="flex items-center justify-between">
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleFileUpload}
+                        className="hidden"
+                        accept={[
+                          'image/*',
+                          '.pdf',
+                          '.doc',
+                          '.docx',
+                          '.xls',
+                          '.xlsx',
+                          '.txt',
+                          '.csv',
+                          '.md',
+                          '.zip',
+                          '.rar',
+                          '.7z'
+                        ].join(',')}
+                      />
+                      <Button
+                        color="blue"
+                        size="sm"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploading}
+                      >
+                        {isUploading ? (
+                          <>
+                            <Spinner size="sm" className="mr-2" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <ArrowUpTrayIcon className="h-4 w-4 mr-2" />
+                            Upload File
+                          </>
+                        )}
+                      </Button>
+                    </div>
+
+                    {/* Files List */}
+                    <FileList
+                      files={files}
+                      onDelete={handleDeleteFile}
+                      canDelete={true}
+                      isLoading={loadingFiles}
+                    />
                   </div>
                 </Tabs.Item>
               </Tabs>
@@ -467,6 +632,55 @@ export default function SpecPanel({ spec, projectId, show, onClose }: SpecPanelP
           <Button color="gray" onClick={() => setShowDeleteModal(false)}>
             Cancel
           </Button>
+        </Modal.Footer>
+      </Modal>
+
+      {/* Delete Specification Modal */}
+      <Modal
+        show={showSpecDeleteModal}
+        onClose={() => setShowSpecDeleteModal(false)}
+        popup
+        size="md"
+      >
+        <Modal.Header className="px-6 pt-6 pb-0 border-none">
+          <div className="flex items-center">
+            <ExclamationTriangleIcon className="h-6 w-6 text-red-600 mr-2" />
+            <span className="text-xl font-semibold text-gray-900 dark:text-white">Delete Specification</span>
+          </div>
+        </Modal.Header>
+        <Modal.Body className="px-6 py-4">
+          <div className="space-y-4">
+            <p className="text-base text-gray-600 dark:text-gray-300">
+              Are you sure you want to delete <span className="font-semibold text-gray-900 dark:text-white">{spec.name}</span>?
+            </p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              This action cannot be undone. All associated files and comments will also be deleted.
+            </p>
+          </div>
+        </Modal.Body>
+        <Modal.Footer className="px-6 pb-6 pt-0 border-none">
+          <div className="flex justify-end gap-3">
+            <Button
+              color="gray"
+              onClick={() => setShowSpecDeleteModal(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              color="failure"
+              onClick={handleDeleteSpec}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <Spinner size="sm" className="mr-2" />
+                  Deleting...
+                </>
+              ) : (
+                'Delete'
+              )}
+            </Button>
+          </div>
         </Modal.Footer>
       </Modal>
     </>

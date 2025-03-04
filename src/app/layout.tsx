@@ -8,12 +8,20 @@ import {
   SignedOut,
   UserButton,
   useUser,
+  useClerk,
 } from "@clerk/nextjs";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { ToastContainer } from "@/components/ToastContainer";
 import "./globals.css";
-import { FolderIcon, HomeIcon, Cog6ToothIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
+import { 
+  FolderIcon, 
+  HomeIcon, 
+  Cog6ToothIcon, 
+  ChevronDownIcon,
+  ArrowRightOnRectangleIcon,
+  UserCircleIcon
+} from "@heroicons/react/24/outline";
 import { useState, useEffect } from 'react';
 import { projectsApi } from '@/lib/api';
 import { IProject } from '@/types/api-types';
@@ -30,6 +38,7 @@ const geistMono = Geist_Mono({
 
 function Navigation() {
   const { isSignedIn, user } = useUser();
+  const { signOut } = useClerk();
   const [projects, setProjects] = useState<IProject[]>([]);
   const [showProjectsDropdown, setShowProjectsDropdown] = useState(true);
 
@@ -103,25 +112,51 @@ function Navigation() {
 
       {/* Bottom Section - Auth */}
       <div className="p-4 border-t border-gray-200 dark:border-gray-700">
-        <div className="flex items-center justify-between">
-          <SignedIn>
-            <UserButton />
-          </SignedIn>
-          <SignedOut>
-            <div className="flex items-center gap-2">
-              <SignInButton mode="modal">
-                <button className="text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-                  Sign In
-                </button>
-              </SignInButton>
-              <SignUpButton mode="modal">
-                <button className="text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-                  Sign Up
-                </button>
-              </SignUpButton>
+        <SignedIn>
+          <div className="rounded-lg bg-gray-50 dark:bg-gray-700 p-3">
+            <div className="flex items-center space-x-3 mb-3">
+              <UserButton afterSignOutUrl="/" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                  {user?.fullName || 'Anonymous User'}
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                  {user?.primaryEmailAddress?.emailAddress}
+                </p>
+              </div>
             </div>
-          </SignedOut>
-        </div>
+            <div className="space-y-1">
+              <Link
+                href="/settings"
+                className="flex items-center space-x-2 w-full px-2 py-1.5 text-sm text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600"
+              >
+                <Cog6ToothIcon className="h-4 w-4" />
+                <span>Settings</span>
+              </Link>
+              <button
+                onClick={() => signOut()}
+                className="flex items-center space-x-2 w-full px-2 py-1.5 text-sm text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600"
+              >
+                <ArrowRightOnRectangleIcon className="h-4 w-4" />
+                <span>Sign out</span>
+              </button>
+            </div>
+          </div>
+        </SignedIn>
+        <SignedOut>
+          <div className="flex items-center gap-2">
+            <SignInButton mode="modal">
+              <button className="text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+                Sign In
+              </button>
+            </SignInButton>
+            <SignUpButton mode="modal">
+              <button className="text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+                Sign Up
+              </button>
+            </SignUpButton>
+          </div>
+        </SignedOut>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useUser, useAuth } from '@clerk/nextjs';
 import { 
@@ -16,10 +16,11 @@ import {
   TrashIcon, 
   ExclamationCircleIcon,
   FolderIcon,
-  PlusIcon
+  PlusIcon,
+  ArrowUpTrayIcon
 } from '@heroicons/react/24/outline';
-import { projectsApi, specsApi } from '@/lib/api';
-import { IProject, IProjectSpec } from '@/types/api-types';
+import { projectsApi, specsApi, filesApi } from '@/lib/api';
+import { IProject, IProjectSpec, IProjectFile } from '@/types/api-types';
 import { useToast } from '@/components/ToastContainer';
 import { mapApiErrorToToast, ToastType, createToast } from '@/lib/toasts';
 import { ProjectRole } from '@/lib/permissions';
@@ -27,6 +28,7 @@ import { permissionsApi } from '@/lib/api';
 import SpecTable from '@/components/SpecTable';
 import SpecPanel from '@/components/SpecPanel';
 import ProjectForm from '@/components/ProjectForm';
+import FileList from '@/components/FileList';
 
 export default function ProjectPage() {
   const params = useParams();
@@ -42,6 +44,10 @@ export default function ProjectPage() {
   const [selectedSpec, setSelectedSpec] = useState<IProjectSpec | null>(null);
   const [showSpecPanel, setShowSpecPanel] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [files, setFiles] = useState<IProjectFile[]>([]);
+  const [loadingFiles, setLoadingFiles] = useState(true);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     async function fetchProject() {
@@ -75,6 +81,50 @@ export default function ProjectPage() {
       fetchProject();
     }
   }, [isLoaded, isSignedIn, params.id, showToast, user?.id, getToken]);
+
+  useEffect(() => {
+    if (params.id) {
+      fetchProjectDetails();
+      fetchFiles();
+    }
+  }, [params.id]);
+
+  const fetchProjectDetails = async () => {
+    try {
+      setLoading(true);
+      const token = await getToken();
+      if (!token) {
+        throw new Error('Failed to get authentication token');
+      }
+      const data = await projectsApi.getProject(params.id as string, token);
+      setProject(data);
+      
+      // Fetch user's role for this project
+      const role = await permissionsApi.getRole(params.id as string, user?.id || '');
+      setUserRole(role as ProjectRole);
+
+      // Fetch specs
+      const specsData = await specsApi.getSpecs(params.id as string);
+      setSpecs(specsData);
+    } catch (err: any) {
+      showToast(mapApiErrorToToast(err));
+      console.error('Error fetching project:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchFiles = async () => {
+    try {
+      setLoadingFiles(true);
+      const filesData = await filesApi.getFiles(params.id as string);
+      setFiles(filesData);
+    } catch (error: any) {
+      showToast(mapApiErrorToToast(error));
+    } finally {
+      setLoadingFiles(false);
+    }
+  };
 
   // Handle project deletion
   const handleDeleteProject = async () => {
@@ -169,6 +219,35 @@ export default function ProjectPage() {
     });
   };
 
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploading(true);
+      const uploadedFile = await filesApi.uploadFile(params.id as string, file);
+      setFiles(prev => [uploadedFile, ...prev]);
+      showToast(createToast(ToastType.SUCCESS, 'File uploaded successfully'));
+    } catch (error: any) {
+      showToast(mapApiErrorToToast(error));
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleDeleteFile = async (fileId: string) => {
+    try {
+      await filesApi.deleteFile(params.id as string, fileId);
+      setFiles(prev => prev.filter(file => file._id !== fileId));
+      showToast(createToast(ToastType.SUCCESS, 'File deleted successfully'));
+    } catch (error: any) {
+      showToast(mapApiErrorToToast(error));
+    }
+  };
+
   if (!isLoaded) {
     return (
       <div className="flex justify-center items-center h-screen">
@@ -247,20 +326,57 @@ export default function ProjectPage() {
 
       {/* Project Content */}
       <div className="space-y-8">
-        {/* Files Section (Placeholder) */}
+        {/* Files Section */}
         <div>
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Files</h2>
-            <Button color="blue" size="sm" disabled>
-              <PlusIcon className="h-4 w-4 mr-2" />
-              Upload File
-            </Button>
+            <div>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileUpload}
+                className="hidden"
+                accept={[
+                  'image/*',
+                  '.pdf',
+                  '.doc',
+                  '.docx',
+                  '.xls',
+                  '.xlsx',
+                  '.txt',
+                  '.csv',
+                  '.md',
+                  '.zip',
+                  '.rar',
+                  '.7z'
+                ].join(',')}
+              />
+              <Button
+                color="blue"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+              >
+                {isUploading ? (
+                  <>
+                    <Spinner size="sm" className="mr-2" />
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <ArrowUpTrayIcon className="h-4 w-4 mr-2" />
+                    Upload File
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
-          <Card>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              File management will be implemented in a future update.
-            </p>
-          </Card>
+          <FileList
+            files={files}
+            onDelete={handleDeleteFile}
+            canDelete={true}
+            isLoading={loadingFiles}
+          />
         </div>
 
         {/* Specs Table */}
@@ -293,6 +409,8 @@ export default function ProjectPage() {
           projectId={project._id.toString()}
           show={showSpecPanel}
           onClose={handleSpecPanelClose}
+          onSpecUpdate={handleEditSpec}
+          onSpecDelete={handleDeleteSpec}
         />
       )}
 
