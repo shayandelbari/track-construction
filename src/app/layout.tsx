@@ -98,15 +98,6 @@ function Navigation() {
               </div>
             )}
           </div>
-
-          {/* Settings Button */}
-          <button
-            onClick={() => window.location.href = '/user-profile'}
-            className="w-full flex items-center space-x-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
-          >
-            <Cog6ToothIcon className="h-5 w-5" />
-            <span>Settings</span>
-          </button>
         </nav>
       </div>
 
