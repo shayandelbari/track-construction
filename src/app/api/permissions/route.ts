@@ -1,20 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@clerk/nextjs/server';
 import dbConnect from '@/lib/db';
 import { UserProjectRole } from '@/lib/models';
 import { ProjectRole, Permission } from '@/lib/permissions';
 
 export async function GET(request: NextRequest) {
-  const { userId } = await auth();
-  
-  if (!userId) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
 
   const searchParams = request.nextUrl.searchParams;
   const action = searchParams.get('action');
   const projectId = searchParams.get('projectId');
-  const targetUserId = searchParams.get('userId') || userId;
+  const targetUserId = searchParams.get('userId');
   const role = searchParams.get('role');
   const permissionParam = searchParams.get('permission');
   const resourceOwnerId = searchParams.get('resourceOwnerId');

@@ -31,7 +31,7 @@ const geistMono = Geist_Mono({
 function Navigation() {
   const { isSignedIn, user } = useUser();
   const [projects, setProjects] = useState<IProject[]>([]);
-  const [showProjectsDropdown, setShowProjectsDropdown] = useState(false);
+  const [showProjectsDropdown, setShowProjectsDropdown] = useState(true);
 
   useEffect(() => {
     async function fetchProjects() {
@@ -114,7 +114,7 @@ function Navigation() {
       <div className="p-4 border-t border-gray-200 dark:border-gray-700">
         <div className="flex items-center justify-between">
           <SignedIn>
-            <UserButton afterSignOutUrl="/" />
+            <UserButton />
           </SignedIn>
           <SignedOut>
             <div className="flex items-center gap-2">
