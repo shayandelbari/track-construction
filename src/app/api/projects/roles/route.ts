@@ -3,11 +3,11 @@ import { auth } from '@clerk/nextjs/server';
 import dbConnect from '@/lib/db';
 import { UserProjectRole } from '@/lib/models';
 import { 
-  hasPermission, 
   Permission, 
   getPermissionError,
-  getUserProjectRole
+  getAllProjectPermissions
 } from '@/lib/permissions';
+import { permissionsApi } from '@/lib/api';
 import { isValidObjectId } from 'mongoose';
 
 // Get all roles for a project or a specific user's role
@@ -45,10 +45,10 @@ export async function GET(req: NextRequest) {
     // Connect to database
     await dbConnect();
     
-    // Check if user has VIEW_PROJECT permission
-    const canView = await hasPermission(projectId, userId, Permission.VIEW_PROJECT);
+    // Get all permissions at once
+    const { permissions, role, hasAccess } = await getAllProjectPermissions(projectId, userId);
     
-    if (!canView) {
+    if (!hasAccess || !permissions.view_project) {
       return NextResponse.json(
         { error: getPermissionError(Permission.VIEW_PROJECT) },
         { status: 403 }
@@ -57,29 +57,26 @@ export async function GET(req: NextRequest) {
 
     // If targetUserId is provided, get specific user's role
     if (targetUserId) {
-      const role = await UserProjectRole.findOne({ projectId, userId: targetUserId });
+      const userRole = await UserProjectRole.findOne({ projectId, userId: targetUserId });
       
-      if (!role) {
+      if (!userRole) {
         return NextResponse.json(
           { error: 'Not found: User role does not exist' },
           { status: 404 }
         );
       }
 
-      return NextResponse.json({ role }, { status: 200 });
+      return NextResponse.json({ role: userRole }, { status: 200 });
     }
     
     // Get all roles for the project
     const roles = await UserProjectRole.find({ projectId });
     
-    // Get requesting user's role
-    const userRole = await getUserProjectRole(projectId, userId);
-    
     return NextResponse.json({ 
       roles,
-      userRole,
+      role,
       permissions: {
-        canManageRoles: await hasPermission(projectId, userId, Permission.MANAGE_ROLES)
+        canManageRoles: permissions.manage_roles
       }
     }, { status: 200 });
   } catch (error) {
@@ -126,10 +123,10 @@ export async function PUT(req: NextRequest) {
     // Connect to database
     await dbConnect();
     
-    // Check if user has MANAGE_ROLES permission
-    const canManageRoles = await hasPermission(projectId, userId, Permission.MANAGE_ROLES);
+    // Get all permissions at once
+    const { permissions } = await getAllProjectPermissions(projectId, userId);
     
-    if (!canManageRoles) {
+    if (!permissions.manage_roles) {
       return NextResponse.json(
         { error: getPermissionError(Permission.MANAGE_ROLES) },
         { status: 403 }
@@ -154,6 +151,9 @@ export async function PUT(req: NextRequest) {
       { role },
       { upsert: true, new: true }
     );
+    
+    // Clear the permissions cache for the target user
+    permissionsApi.clearCache(projectId, targetUserId);
     
     return NextResponse.json({ role: updatedRole }, { status: 200 });
   } catch (error) {
@@ -200,10 +200,10 @@ export async function DELETE(req: NextRequest) {
     // Connect to database
     await dbConnect();
     
-    // Check if user has MANAGE_ROLES permission
-    const canManageRoles = await hasPermission(projectId, userId, Permission.MANAGE_ROLES);
+    // Get all permissions at once
+    const { permissions } = await getAllProjectPermissions(projectId, userId);
     
-    if (!canManageRoles) {
+    if (!permissions.manage_roles) {
       return NextResponse.json(
         { error: getPermissionError(Permission.MANAGE_ROLES) },
         { status: 403 }
@@ -239,8 +239,11 @@ export async function DELETE(req: NextRequest) {
       );
     }
     
+    // Clear the permissions cache for the target user
+    permissionsApi.clearCache(projectId, targetUserId);
+    
     return NextResponse.json(
-      { message: 'User role deleted successfully' },
+      { message: 'Role deleted successfully' },
       { status: 200 }
     );
   } catch (error) {

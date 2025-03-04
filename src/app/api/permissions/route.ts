@@ -110,6 +110,51 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ hasPermission: userRoleLevel >= requiredLevel });
     }
 
+    // Get all permissions for a user in a project
+    if (action === 'getAllPermissions') {
+      const userRole = await UserProjectRole.findOne({
+        projectId,
+        userId: targetUserId
+      });
+
+      if (!userRole) {
+        return NextResponse.json({
+          role: null,
+          permissions: {},
+          hasAccess: false
+        });
+      }
+
+      const roleHierarchy = {
+        [ProjectRole.OWNER]: 3,
+        [ProjectRole.EDITOR]: 2,
+        [ProjectRole.VIEWER]: 1
+      };
+
+      const userRoleLevel = roleHierarchy[userRole.role as ProjectRole] || 0;
+
+      // Calculate all permissions based on role level
+      const permissions: Record<string, boolean> = {
+        view_project: userRoleLevel >= roleHierarchy[ProjectRole.VIEWER],
+        edit_project: userRoleLevel >= roleHierarchy[ProjectRole.OWNER],
+        delete_project: userRoleLevel >= roleHierarchy[ProjectRole.OWNER],
+        manage_roles: userRoleLevel >= roleHierarchy[ProjectRole.OWNER],
+        create_spec: userRoleLevel >= roleHierarchy[ProjectRole.EDITOR],
+        edit_spec: userRoleLevel >= roleHierarchy[ProjectRole.EDITOR],
+        delete_spec: userRoleLevel >= roleHierarchy[ProjectRole.OWNER],
+        add_comment: userRoleLevel >= roleHierarchy[ProjectRole.VIEWER],
+        delete_comment: userRoleLevel >= roleHierarchy[ProjectRole.EDITOR],
+        upload_file: userRoleLevel >= roleHierarchy[ProjectRole.EDITOR],
+        delete_file: userRoleLevel >= roleHierarchy[ProjectRole.EDITOR]
+      };
+
+      return NextResponse.json({
+        role: userRole.role,
+        permissions,
+        hasAccess: true
+      });
+    }
+
     return NextResponse.json({ error: 'Invalid action or missing parameters' }, { status: 400 });
   } catch (error: any) {
     console.error('Permissions API error:', error);

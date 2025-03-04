@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import dbConnect from '@/lib/db';
-import { ProjectSpec, UserProjectRole } from '@/lib/models';
+import { ProjectSpec } from '@/lib/models';
 import { 
-  hasPermission, 
   Permission, 
-  getPermissionError, 
-  getUserProjectRole 
+  getPermissionError,
+  getAllProjectPermissions
 } from '@/lib/permissions';
 import { isValidObjectId } from 'mongoose';
 
@@ -45,10 +44,10 @@ export async function GET(req: NextRequest) {
     // Connect to database
     await dbConnect();
     
-    // Check if user has VIEW_PROJECT permission
-    const canView = await hasPermission(projectId, userId, Permission.VIEW_PROJECT);
+    // Get all permissions at once
+    const { permissions, role, hasAccess } = await getAllProjectPermissions(projectId, userId);
     
-    if (!canView) {
+    if (!hasAccess || !permissions.view_project) {
       return NextResponse.json(
         { error: getPermissionError(Permission.VIEW_PROJECT) },
         { status: 403 }
@@ -79,16 +78,13 @@ export async function GET(req: NextRequest) {
     // Get all specs for the project
     const specs = await ProjectSpec.find({ projectId }).sort({ updatedAt: -1 });
     
-    // Get user role to include in response
-    const userRole = await getUserProjectRole(projectId, userId);
-    
     return NextResponse.json({ 
       specs,
-      userRole, // Include user's role so frontend can manage permissions
+      role,
       permissions: {
-        canCreate: await hasPermission(projectId, userId, Permission.CREATE_SPEC),
-        canEdit: await hasPermission(projectId, userId, Permission.EDIT_SPEC),
-        canDelete: await hasPermission(projectId, userId, Permission.DELETE_SPEC)
+        canCreate: permissions.create_spec,
+        canEdit: permissions.edit_spec,
+        canDelete: permissions.delete_spec
       }
     }, { status: 200 });
   } catch (error) {
@@ -134,10 +130,10 @@ export async function POST(req: NextRequest) {
     // Connect to database
     await dbConnect();
     
-    // Check if user has CREATE_SPEC permission
-    const canCreate = await hasPermission(projectId, userId, Permission.CREATE_SPEC);
+    // Get all permissions at once
+    const { permissions } = await getAllProjectPermissions(projectId, userId);
     
-    if (!canCreate) {
+    if (!permissions.create_spec) {
       return NextResponse.json(
         { error: getPermissionError(Permission.CREATE_SPEC) },
         { status: 403 }
@@ -215,10 +211,10 @@ export async function PUT(req: NextRequest) {
     // Connect to database
     await dbConnect();
     
-    // Check if user has EDIT_SPEC permission
-    const canEdit = await hasPermission(projectId, userId, Permission.EDIT_SPEC);
+    // Get all permissions at once
+    const { permissions } = await getAllProjectPermissions(projectId, userId);
     
-    if (!canEdit) {
+    if (!permissions.edit_spec) {
       return NextResponse.json(
         { error: getPermissionError(Permission.EDIT_SPEC) },
         { status: 403 }
@@ -297,10 +293,10 @@ export async function DELETE(req: NextRequest) {
     // Connect to database
     await dbConnect();
     
-    // Check if user has DELETE_SPEC permission
-    const canDelete = await hasPermission(projectId, userId, Permission.DELETE_SPEC);
+    // Get all permissions at once
+    const { permissions } = await getAllProjectPermissions(projectId, userId);
     
-    if (!canDelete) {
+    if (!permissions.delete_spec) {
       return NextResponse.json(
         { error: getPermissionError(Permission.DELETE_SPEC) },
         { status: 403 }

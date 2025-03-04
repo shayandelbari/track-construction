@@ -357,91 +357,89 @@ export const filesApi = {
 
 // API client for permissions
 export const permissionsApi = {
-  // Check if a user has access to a project
+  // Cache for permissions data
+  _permissionsCache: new Map<string, {
+    data: {
+      role: string;
+      permissions: Record<string, boolean>;
+      hasAccess: boolean;
+    };
+    timestamp: number;
+  }>(),
+
+  // Cache expiration time (5 minutes)
+  CACHE_EXPIRATION: 5 * 60 * 1000,
+
+  // Get cache key
+  _getCacheKey(projectId: string, userId?: string): string {
+    return `${projectId}:${userId || ''}`;
+  },
+
+  // Clear cache for a project/user combination
+  clearCache(projectId: string, userId?: string) {
+    this._permissionsCache.delete(this._getCacheKey(projectId, userId));
+  },
+
+  // Get all permissions for a user in a project (with caching)
+  async getAllPermissions(projectId: string, userId?: string) {
+    const cacheKey = this._getCacheKey(projectId, userId);
+    const cached = this._permissionsCache.get(cacheKey);
+    
+    // Return cached data if it's still valid
+    if (cached && (Date.now() - cached.timestamp) < this.CACHE_EXPIRATION) {
+      return cached.data;
+    }
+
+    try {
+      const { data } = await api.get(`/api/permissions`, {
+        params: { 
+          action: 'getAllPermissions',
+          projectId,
+          userId
+        }
+      });
+
+      // Cache the result
+      this._permissionsCache.set(cacheKey, {
+        data,
+        timestamp: Date.now()
+      });
+
+      return data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to get permissions');
+    }
+  },
+
+  // Check if a user has access to a project (using cached data)
   async hasAccess(projectId: string, userId?: string): Promise<boolean> {
-    try {
-      const { data } = await api.get(`/api/permissions`, {
-        params: { 
-          action: 'hasAccess',
-          projectId,
-          userId
-        }
-      });
-      return data.hasAccess;
-    } catch (error: any) {
-      throw new Error(error.response?.data?.error || 'Failed to check project access');
-    }
+    const { hasAccess } = await this.getAllPermissions(projectId, userId);
+    return hasAccess;
   },
   
-  // Get a user's role in a project
+  // Get a user's role in a project (using cached data)
   async getRole(projectId: string, userId?: string): Promise<string | null> {
-    try {
-      const { data } = await api.get(`/api/permissions`, {
-        params: { 
-          action: 'getRole',
-          projectId,
-          userId
-        }
-      });
-      return data.role;
-    } catch (error: any) {
-      throw new Error(error.response?.data?.error || 'Failed to get user role');
-    }
+    const { role } = await this.getAllPermissions(projectId, userId);
+    return role;
   },
   
-  // Check if a user is the owner of a project
-  async isOwner(projectId: string, userId?: string): Promise<boolean> {
-    try {
-      const { data } = await api.get(`/api/permissions`, {
-        params: { 
-          action: 'isOwner',
-          projectId,
-          userId
-        }
-      });
-      return data.isOwner;
-    } catch (error: any) {
-      throw new Error(error.response?.data?.error || 'Failed to check if user is owner');
-    }
-  },
-  
-  // Check if a user has a specific role in a project
-  async hasRole(projectId: string, role: string, userId?: string): Promise<boolean> {
-    try {
-      const { data } = await api.get(`/api/permissions`, {
-        params: { 
-          action: 'hasRole',
-          projectId,
-          role,
-          userId
-        }
-      });
-      return data.hasRole;
-    } catch (error: any) {
-      throw new Error(error.response?.data?.error || 'Failed to check user role');
-    }
-  },
-  
-  // Check if a user has a specific permission in a project
+  // Check if a user has a specific permission in a project (using cached data)
   async hasPermission(
     projectId: string, 
     permission: string, 
     userId?: string,
     resourceOwnerId?: string
   ): Promise<boolean> {
-    try {
-      const { data } = await api.get(`/api/permissions`, {
-        params: { 
-          action: 'hasPermission',
-          projectId,
-          permission,
-          userId,
-          resourceOwnerId
-        }
-      });
-      return data.hasPermission;
-    } catch (error: any) {
-      throw new Error(error.response?.data?.error || 'Failed to check permission');
+    // Special case: User can always delete their own comments or files
+    if (
+      (permission === 'delete_comment' || permission === 'delete_file') && 
+      resourceOwnerId && 
+      resourceOwnerId === userId
+    ) {
+      return true;
     }
+
+    const { permissions } = await this.getAllPermissions(projectId, userId);
+    return permissions[permission] || false;
   }
 };
