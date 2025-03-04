@@ -1,80 +1,225 @@
-# Track Construction
+# Track Construction Project Management
 
-A construction project management application built with Next.js, MongoDB, and Clerk authentication.
+A modern web application for managing construction projects, specifications, and team collaboration. Built with Next.js 14, TypeScript, and MongoDB.
 
-## Features Checklist
+## Features
 
-- [x] Authentication with Clerk
-- [ ] User permissions system (Owner, Editor, Viewer roles)
-- [ ] Project management
-  - [ ] Create, view, edit, delete projects
-  - [ ] Manage project members and roles
-- [ ] Specifications tracking
-  - [ ] Create, view, edit, delete specs
-  - [ ] Status tracking and updates
-  - [ ] Location tagging
-- [ ] Comments system
-  - [ ] Messaging-style interface with infinite scroll
-  - [ ] Support for text messages and single file attachments
-  - [ ] Real-time updates for new messages
-  - [ ] File type restrictions (JPG, PNG, PDF, DOC, DOCX)
-  - [ ] Maximum file size limit (10MB)
-  - [ ] Immutable messages (no editing/deleting)
-- [ ] File management
-  - [ ] Upload files to projects or specs
-  - [ ] Download and delete files
-- [ ] Toast notification system
+### Project Management
+- Create, view, edit, and delete construction projects
+- Organize projects with names, summaries, and metadata
+- Role-based access control (Owner, Editor, Viewer)
+
+### Specifications (Specs)
+- Create and manage detailed specifications for each project
+- Track spec status, due dates, and locations
+- Add insights and descriptions to specs
+- Categorize specs with tags
+
+### Comments & Collaboration
+- Real-time commenting system on specifications
+- Edit and delete your own comments
+- User avatars and names in comments
+- Threaded discussions
+
+### User Management
+- Secure authentication via Clerk
+- User roles and permissions
+- Profile management
+- Team member management
+
+### UI/UX
+- Modern, responsive design
+- Dark mode support
+- Interactive modals and panels
+- Real-time updates
+- Toast notifications for actions
+
+## Tech Stack
+
+- **Frontend**:
+  - Next.js 14 (App Router)
+  - TypeScript
+  - Tailwind CSS
+  - Flowbite React Components
+  - Heroicons
+
+- **Backend**:
+  - Next.js API Routes
+  - MongoDB with Mongoose
+  - Clerk Authentication
+
+- **Development**:
+  - ESLint
+  - Prettier
+  - PostCSS
+  - TypeScript
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 18.x or newer
-- MongoDB database (local or Atlas)
+- Node.js 18.x or later
+- MongoDB database
 - Clerk account for authentication
-
-### Environment Setup
-
-Create a `.env` file in the root directory with the following:
-
-```
-MONGODB_URI=your_mongodb_connection_string
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
-CLERK_SECRET_KEY=your_clerk_secret_key
-```
 
 ### Installation
 
-```bash
-# Install dependencies
-npm install
+1. Clone the repository:
+   ```bash
+   git clone <repository-url>
+   cd track-construction
+   ```
 
-# Run the development server
-npm run dev
-```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+3. Set up environment variables:
+   - Copy `.env.example` to `.env`
+   - Fill in the required environment variables
+
+4. Run the development server:
+   ```bash
+   npm run dev
+   ```
+
+5. Open [http://localhost:3000](http://localhost:3000) in your browser
+
+### Environment Variables
+
+Required environment variables are documented in `.env.example`. Make sure to set:
+- `MONGODB_URI`: Your MongoDB connection string
+- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`: Clerk public key
+- `CLERK_SECRET_KEY`: Clerk secret key
 
 ## Project Structure
 
-- `/src/app` - Next.js App Router pages and API routes
-- `/src/components` - Reusable UI components
-- `/src/lib` - Utility functions, models, and business logic
-  - `/lib/models` - MongoDB schema definitions
-  - `/lib/api.ts` - Client-side API functions
-  - `/lib/permissions.ts` - Permission system
-  - `/lib/toasts.ts` - Toast notification system
+```
+src/
+├── app/                    # Next.js app router pages
+│   ├── api/               # API routes
+│   ├── dashboard/         # Dashboard page
+│   └── projects/         # Project pages
+├── components/            # React components
+├── lib/                   # Utility functions and shared code
+│   ├── api/              # API client functions
+│   ├── models/           # Mongoose models
+│   └── permissions.ts    # Permission management
+└── types/                # TypeScript type definitions
+```
 
-## Technologies Used
+## API Routes
 
-- **Frontend**: Next.js, React, TailwindCSS, Flowbite
-- **Backend**: Next.js API Routes, MongoDB with Mongoose
-- **Authentication**: Clerk
-- **Styling**: TailwindCSS, Flowbite React
-- **Icons**: Heroicons
+### Projects
+- `GET /api/projects` - List all projects for authenticated user
+- `GET /api/projects?projectId={id}` - Get a specific project
+- `POST /api/projects` - Create a new project
+  ```typescript
+  body: { name: string, summary: string }
+  ```
+- `PUT /api/projects?projectId={id}` - Update a project
+  ```typescript
+  body: { name?: string, summary?: string }
+  ```
+- `DELETE /api/projects?projectId={id}` - Delete a project
 
-## Deployment
+### Project Roles
+- `GET /api/projects/roles?projectId={id}` - Get all roles for a project
+- `POST /api/projects/roles?projectId={id}` - Add a user to project
+  ```typescript
+  body: { userId: string, role: string }
+  ```
+- `PUT /api/projects/roles?projectId={id}&userId={userId}` - Update user's role
+  ```typescript
+  body: { role: string }
+  ```
+- `DELETE /api/projects/roles?projectId={id}&userId={userId}` - Remove user from project
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new) from the creators of Next.js.
+### Specifications
+- `GET /api/projects/specs?projectId={id}` - List all specs for a project
+- `GET /api/projects/specs?projectId={id}&specId={specId}` - Get a specific spec
+- `POST /api/projects/specs?projectId={id}` - Create a new spec
+  ```typescript
+  body: {
+    name: string;
+    tag: string;
+    location: string;
+    status: string;
+    dueDate: string | Date;
+    description: string;
+    insights?: string;
+  }
+  ```
+- `PUT /api/projects/specs?projectId={id}&specId={specId}` - Update a spec
+  ```typescript
+  body: {
+    name?: string;
+    tag?: string;
+    location?: string;
+    status?: string;
+    dueDate?: string | Date;
+    description?: string;
+    insights?: string;
+  }
+  ```
+- `DELETE /api/projects/specs?projectId={id}&specId={specId}` - Delete a spec
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Comments
+- `GET /api/projects/specs/comments?projectId={id}&specId={specId}` - Get comments for a spec
+- `POST /api/projects/specs/comments?projectId={id}&specId={specId}` - Add a comment
+  ```typescript
+  body: { content: string }
+  ```
+- `DELETE /api/projects/specs/comments?projectId={id}&specId={specId}&commentId={commentId}` - Delete a comment
+
+### Files
+- `GET /api/projects/files?projectId={id}` - Get all files for a project
+- `GET /api/projects/files?projectId={id}&specId={specId}` - Get files for a spec
+- `GET /api/projects/files?projectId={id}&fileId={fileId}` - Get a specific file
+- `POST /api/projects/files?projectId={id}` - Upload a file
+  ```typescript
+  body: FormData with:
+    - file: File
+    - specId?: string (optional)
+  ```
+- `DELETE /api/projects/files?projectId={id}&fileId={fileId}` - Delete a file
+
+### Permissions
+- `GET /api/permissions?action=hasAccess&projectId={id}&userId={userId}` - Check if user has access
+- `GET /api/permissions?action=getRole&projectId={id}&userId={userId}` - Get user's role
+- `GET /api/permissions?action=isOwner&projectId={id}&userId={userId}` - Check if user is owner
+- `GET /api/permissions?action=hasRole&projectId={id}&role={role}&userId={userId}` - Check if user has role
+- `GET /api/permissions?action=hasPermission&projectId={id}&permission={permission}&userId={userId}&resourceOwnerId={resourceOwnerId}` - Check specific permission
+
+All endpoints require authentication via Clerk. Include the authentication token in the Authorization header:
+```typescript
+headers: {
+  'Authorization': `Bearer ${token}`,
+  'Content-Type': 'application/json'
+}
+```
+
+## Authentication & Authorization
+
+The application uses Clerk for authentication and implements a role-based access control system:
+
+- **Owner**: Full access to project, can manage roles
+- **Editor**: Can edit specs and add comments
+- **Viewer**: Can view specs and add comments
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes
+4. Push to the branch
+5. Open a Pull Request
+
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## Support
+
+For support, email [support@example.com](mailto:support@example.com) or open an issue in the repository.

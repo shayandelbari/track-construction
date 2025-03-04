@@ -8,7 +8,8 @@ import {
   Spinner, 
   Badge,
   Card,
-  Table
+  Table,
+  Modal
 } from 'flowbite-react';
 import { 
   PencilIcon, 
@@ -25,6 +26,7 @@ import { ProjectRole } from '@/lib/permissions';
 import { permissionsApi } from '@/lib/api';
 import SpecTable from '@/components/SpecTable';
 import SpecPanel from '@/components/SpecPanel';
+import ProjectForm from '@/components/ProjectForm';
 
 export default function ProjectPage() {
   const params = useParams();
@@ -39,6 +41,7 @@ export default function ProjectPage() {
   const [specs, setSpecs] = useState<IProjectSpec[]>([]);
   const [selectedSpec, setSelectedSpec] = useState<IProjectSpec | null>(null);
   const [showSpecPanel, setShowSpecPanel] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
 
   useEffect(() => {
     async function fetchProject() {
@@ -90,14 +93,29 @@ export default function ProjectPage() {
     }
   };
 
-  // Handle project edit
-  const handleEditProject = () => {
+  // Handle project update
+  const handleUpdateProject = async (formData: { name: string; summary: string }) => {
     if (!project) return;
-    router.push(`/projects/${project._id}/edit`);
+    
+    try {
+      const token = await getToken();
+      if (!token) {
+        throw new Error('Failed to get authentication token');
+      }
+      const updatedProject = await projectsApi.updateProject(project._id.toString(), formData, token);
+      setProject(updatedProject);
+      setShowEditModal(false);
+      showToast(createToast(ToastType.SUCCESS, 'Project updated successfully'));
+    } catch (err: any) {
+      showToast(mapApiErrorToToast(err));
+      console.error('Error updating project:', err);
+    }
   };
 
   // Handle spec selection
   const handleSpecSelect = (spec: IProjectSpec) => {
+    // Blur the button to remove focus
+    (document.activeElement as HTMLElement)?.blur();
     setSelectedSpec(spec);
     setShowSpecPanel(true);
   };
@@ -125,7 +143,7 @@ export default function ProjectPage() {
   // Handle spec edit
   const handleEditSpec = (specId: string) => {
     if (!project) return;
-    router.push(`/projects/${project._id}/specs/${specId}/edit`);
+    router.push(`/projects/${project._id}/specs/edit?specId=${specId}`);
   };
 
   // Determine badge color based on role
@@ -214,7 +232,7 @@ export default function ProjectPage() {
         <div className="flex space-x-2">
           {userRole === ProjectRole.OWNER && (
             <>
-              <Button color="blue" size="sm" onClick={handleEditProject}>
+              <Button color="blue" size="sm" onClick={() => setShowEditModal(true)}>
                 <PencilIcon className="h-4 w-4 mr-2" />
                 Edit Project
               </Button>
@@ -277,6 +295,25 @@ export default function ProjectPage() {
           onClose={handleSpecPanelClose}
         />
       )}
+
+      {/* Edit Project Modal */}
+      <Modal show={showEditModal} onClose={() => setShowEditModal(false)}>
+        <Modal.Header>Edit Project</Modal.Header>
+        <Modal.Body>
+          <ProjectForm
+            initialData={project}
+            onSubmit={handleUpdateProject}
+          />
+        </Modal.Body>
+        <Modal.Footer>
+          <Button form="projectForm" type="submit" color="blue">
+            Update Project
+          </Button>
+          <Button color="gray" onClick={() => setShowEditModal(false)}>
+            Cancel
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </div>
   );
 }

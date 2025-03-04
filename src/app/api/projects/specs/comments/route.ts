@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import dbConnect from '@/lib/db';
-import { SpecComment } from '@/lib/models';
+import { SpecComment, ProjectSpec } from '@/lib/models';
 import { 
   hasPermission, 
   Permission, 
@@ -27,15 +27,15 @@ export async function GET(req: NextRequest) {
     }
 
     // Validate required IDs
-    if (!projectId || !specId) {
+    if (!specId) {
       return NextResponse.json(
-        { error: 'Bad request: Project ID and Spec ID are required' },
+        { error: 'Bad request: Spec ID is required' },
         { status: 400 }
       );
     }
 
     // Validate ID formats
-    if (!isValidObjectId(projectId) || !isValidObjectId(specId)) {
+    if (!isValidObjectId(specId)) {
       return NextResponse.json(
         { error: 'Bad request: Invalid ID format' },
         { status: 400 }
@@ -45,8 +45,17 @@ export async function GET(req: NextRequest) {
     // Connect to database
     await dbConnect();
     
+    // Get the spec to check project permissions
+    const spec = await ProjectSpec.findById(specId);
+    if (!spec) {
+      return NextResponse.json(
+        { error: 'Not found: Spec does not exist' },
+        { status: 404 }
+      );
+    }
+    
     // Check if user has VIEW_PROJECT permission
-    const canView = await hasPermission(projectId, userId, Permission.VIEW_PROJECT);
+    const canView = await hasPermission(spec.projectId.toString(), userId, Permission.VIEW_PROJECT);
     
     if (!canView) {
       return NextResponse.json(
@@ -66,8 +75,7 @@ export async function GET(req: NextRequest) {
 
       const comment = await SpecComment.findOne({ 
         _id: commentId,
-        specId,
-        projectId
+        specId
       });
       
       if (!comment) {
@@ -82,15 +90,14 @@ export async function GET(req: NextRequest) {
     
     // Get all comments for the spec
     const comments = await SpecComment.find({ 
-      specId,
-      projectId 
+      specId
     }).sort({ createdAt: -1 });
     
     return NextResponse.json({ 
       comments,
       permissions: {
-        canComment: await hasPermission(projectId, userId, Permission.ADD_COMMENT),
-        canDelete: await hasPermission(projectId, userId, Permission.DELETE_COMMENT)
+        canComment: await hasPermission(spec.projectId.toString(), userId, Permission.ADD_COMMENT),
+        canDelete: await hasPermission(spec.projectId.toString(), userId, Permission.DELETE_COMMENT)
       }
     }, { status: 200 });
   } catch (error) {
@@ -107,7 +114,6 @@ export async function POST(req: NextRequest) {
   try {
     const { userId } = await auth();
     const { searchParams } = new URL(req.url);
-    const projectId = searchParams.get('projectId');
     const specId = searchParams.get('specId');
     
     // Check if user is authenticated
@@ -119,15 +125,15 @@ export async function POST(req: NextRequest) {
     }
 
     // Validate required IDs
-    if (!projectId || !specId) {
+    if (!specId) {
       return NextResponse.json(
-        { error: 'Bad request: Project ID and Spec ID are required' },
+        { error: 'Bad request: Spec ID is required' },
         { status: 400 }
       );
     }
 
     // Validate ID formats
-    if (!isValidObjectId(projectId) || !isValidObjectId(specId)) {
+    if (!isValidObjectId(specId)) {
       return NextResponse.json(
         { error: 'Bad request: Invalid ID format' },
         { status: 400 }
@@ -137,8 +143,17 @@ export async function POST(req: NextRequest) {
     // Connect to database
     await dbConnect();
     
+    // Get the spec to check project permissions
+    const spec = await ProjectSpec.findById(specId);
+    if (!spec) {
+      return NextResponse.json(
+        { error: 'Not found: Spec does not exist' },
+        { status: 404 }
+      );
+    }
+    
     // Check if user has ADD_COMMENT permission
-    const canComment = await hasPermission(projectId, userId, Permission.ADD_COMMENT);
+    const canComment = await hasPermission(spec.projectId.toString(), userId, Permission.ADD_COMMENT);
     
     if (!canComment) {
       return NextResponse.json(
@@ -161,10 +176,9 @@ export async function POST(req: NextRequest) {
     
     // Create comment
     const comment = await SpecComment.create({
-      projectId,
       specId,
       content,
-      authorId: userId,
+      userId: userId,
       createdAt: new Date()
     });
     
@@ -183,7 +197,6 @@ export async function DELETE(req: NextRequest) {
   try {
     const { userId } = await auth();
     const { searchParams } = new URL(req.url);
-    const projectId = searchParams.get('projectId');
     const specId = searchParams.get('specId');
     const commentId = searchParams.get('commentId');
     
@@ -196,15 +209,15 @@ export async function DELETE(req: NextRequest) {
     }
 
     // Validate required IDs
-    if (!projectId || !specId || !commentId) {
+    if (!specId || !commentId) {
       return NextResponse.json(
-        { error: 'Bad request: Project ID, Spec ID, and Comment ID are required' },
+        { error: 'Bad request: Spec ID and Comment ID are required' },
         { status: 400 }
       );
     }
 
     // Validate ID formats
-    if (!isValidObjectId(projectId) || !isValidObjectId(specId) || !isValidObjectId(commentId)) {
+    if (!isValidObjectId(specId) || !isValidObjectId(commentId)) {
       return NextResponse.json(
         { error: 'Bad request: Invalid ID format' },
         { status: 400 }
@@ -214,8 +227,17 @@ export async function DELETE(req: NextRequest) {
     // Connect to database
     await dbConnect();
     
+    // Get the spec to check project permissions
+    const spec = await ProjectSpec.findById(specId);
+    if (!spec) {
+      return NextResponse.json(
+        { error: 'Not found: Spec does not exist' },
+        { status: 404 }
+      );
+    }
+    
     // Check if user has DELETE_COMMENT permission
-    const canDelete = await hasPermission(projectId, userId, Permission.DELETE_COMMENT);
+    const canDelete = await hasPermission(spec.projectId.toString(), userId, Permission.DELETE_COMMENT);
     
     if (!canDelete) {
       return NextResponse.json(
@@ -227,8 +249,7 @@ export async function DELETE(req: NextRequest) {
     // Delete comment
     const deletedComment = await SpecComment.findOneAndDelete({ 
       _id: commentId,
-      specId,
-      projectId
+      specId
     });
     
     if (!deletedComment) {
@@ -246,6 +267,88 @@ export async function DELETE(req: NextRequest) {
     console.error('Error deleting comment:', error);
     return NextResponse.json(
       { error: 'Failed to delete comment' },
+      { status: 500 }
+    );
+  }
+}
+
+// Update a comment
+export async function PUT(req: NextRequest) {
+  try {
+    const { userId } = await auth();
+    const { searchParams } = new URL(req.url);
+    const specId = searchParams.get('specId');
+    const commentId = searchParams.get('commentId');
+    
+    // Check if user is authenticated
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'Unauthorized: Authentication required' },
+        { status: 401 }
+      );
+    }
+
+    // Validate required IDs
+    if (!specId || !commentId) {
+      return NextResponse.json(
+        { error: 'Bad request: Spec ID and Comment ID are required' },
+        { status: 400 }
+      );
+    }
+
+    // Validate ID formats
+    if (!isValidObjectId(specId) || !isValidObjectId(commentId)) {
+      return NextResponse.json(
+        { error: 'Bad request: Invalid ID format' },
+        { status: 400 }
+      );
+    }
+    
+    // Connect to database
+    await dbConnect();
+    
+    // Find the comment
+    const comment = await SpecComment.findOne({ 
+      _id: commentId,
+      specId
+    });
+
+    if (!comment) {
+      return NextResponse.json(
+        { error: 'Not found: Comment does not exist' },
+        { status: 404 }
+      );
+    }
+
+    // Check if user is the comment author
+    if (comment.userId !== userId) {
+      return NextResponse.json(
+        { error: 'Forbidden: You can only edit your own comments' },
+        { status: 403 }
+      );
+    }
+    
+    // Parse request body
+    const body = await req.json();
+    const { content } = body;
+    
+    // Validate content
+    if (!content) {
+      return NextResponse.json(
+        { error: 'Bad request: Comment content is required' },
+        { status: 400 }
+      );
+    }
+    
+    // Update comment
+    comment.content = content;
+    await comment.save();
+    
+    return NextResponse.json({ comment }, { status: 200 });
+  } catch (error) {
+    console.error('Error updating comment:', error);
+    return NextResponse.json(
+      { error: 'Failed to update comment' },
       { status: 500 }
     );
   }

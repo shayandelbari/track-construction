@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, createContext, useContext } from 'react';
+import { useState, useEffect, createContext, useContext, useCallback, useMemo } from 'react';
 import { Toast } from 'flowbite-react';
 import { 
   CheckCircleIcon, 
@@ -10,6 +10,7 @@ import {
   XMarkIcon 
 } from '@heroicons/react/24/outline';
 import { ToastMessage, ToastType, createToast } from '@/lib/toasts';
+import React from 'react';
 
 // Create context for the toast system
 type ToastContextType = {
@@ -33,54 +34,11 @@ export function useToast() {
   return context;
 }
 
-// Main Toast Container Component
-export function ToastContainer({ children }: { children: React.ReactNode }) {
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
-
-  // Function to add a toast
-  const showToast = (toast: ToastMessage) => {
-    setToasts((prev) => [...prev, toast]);
-  };
-
-  // Convenience functions for different toast types
-  const showSuccessToast = (message: string, title?: string) => {
-    showToast(createToast(ToastType.SUCCESS, message, title));
-  };
-
-  const showErrorToast = (message: string, title?: string) => {
-    showToast(createToast(ToastType.ERROR, message, title));
-  };
-
-  const showWarningToast = (message: string, title?: string) => {
-    showToast(createToast(ToastType.WARNING, message, title));
-  };
-
-  const showInfoToast = (message: string, title?: string) => {
-    showToast(createToast(ToastType.INFO, message, title));
-  };
-
-  // Function to remove a toast
-  const removeToast = (id: string) => {
-    setToasts((prev) => prev.filter((toast) => toast.id !== id));
-  };
-
-  // Auto-remove toasts after their timeout
-  useEffect(() => {
-    const timeouts: NodeJS.Timeout[] = [];
-    
-    toasts.forEach((toast) => {
-      const timeout = setTimeout(() => {
-        removeToast(toast.id);
-      }, toast.timeout || 5000);
-      
-      timeouts.push(timeout);
-    });
-    
-    return () => {
-      timeouts.forEach((timeout) => clearTimeout(timeout));
-    };
-  }, [toasts]);
-
+// Separate Toast UI component to prevent full app re-renders
+const ToastList = React.memo(function ToastList({ toasts, removeToast }: { 
+  toasts: ToastMessage[]; 
+  removeToast: (id: string) => void;
+}) {
   // Function to get the icon based on toast type
   const getToastIcon = (type: ToastType) => {
     switch (type) {
@@ -114,34 +72,96 @@ export function ToastContainer({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ToastContext.Provider value={{ 
-      toasts, 
-      showToast, 
-      showSuccessToast, 
-      showErrorToast, 
-      showWarningToast, 
-      showInfoToast, 
-      removeToast 
-    }}>
-      {children}
-      
-      {/* Toast container */}
-      <div className="fixed top-4 right-4 z-50 flex flex-col gap-2">
-        {toasts.map((toast) => (
-          <Toast key={toast.id} className="max-w-md" color={getToastColor(toast.type as ToastType)}>
-            <div className="flex items-start">
-              <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center">
-                {getToastIcon(toast.type as ToastType)}
-              </div>
-              <div className="ml-3 text-sm font-normal">
-                {toast.title && <div className="font-semibold">{toast.title}</div>}
-                <div>{toast.message}</div>
-              </div>
-              <Toast.Toggle onDismiss={() => removeToast(toast.id)} />
+    <div className="fixed top-4 right-4 z-50 flex flex-col gap-2">
+      {toasts.map((toast) => (
+        <Toast key={toast.id} className="max-w-md" color={getToastColor(toast.type as ToastType)}>
+          <div className="flex items-start">
+            <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center">
+              {getToastIcon(toast.type as ToastType)}
             </div>
-          </Toast>
-        ))}
-      </div>
+            <div className="ml-3 text-sm font-normal">
+              {toast.title && <div className="font-semibold">{toast.title}</div>}
+              <div>{toast.message}</div>
+            </div>
+            <Toast.Toggle onDismiss={() => removeToast(toast.id)} />
+          </div>
+        </Toast>
+      ))}
+    </div>
+  );
+});
+
+// Main Toast Container Component
+export function ToastContainer({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  // Function to add a toast
+  const showToast = useCallback((toast: ToastMessage) => {
+    setToasts((prev) => [...prev, toast]);
+  }, []);
+
+  // Convenience functions for different toast types
+  const showSuccessToast = useCallback((message: string, title?: string) => {
+    showToast(createToast(ToastType.SUCCESS, message, title));
+  }, [showToast]);
+
+  const showErrorToast = useCallback((message: string, title?: string) => {
+    showToast(createToast(ToastType.ERROR, message, title));
+  }, [showToast]);
+
+  const showWarningToast = useCallback((message: string, title?: string) => {
+    showToast(createToast(ToastType.WARNING, message, title));
+  }, [showToast]);
+
+  const showInfoToast = useCallback((message: string, title?: string) => {
+    showToast(createToast(ToastType.INFO, message, title));
+  }, [showToast]);
+
+  // Function to remove a toast
+  const removeToast = useCallback((id: string) => {
+    requestAnimationFrame(() => {
+      setToasts((prev) => prev.filter((toast) => toast.id !== id));
+    });
+  }, []);
+
+  // Auto-remove toasts after their timeout
+  useEffect(() => {
+    const timeouts = new Map<string, NodeJS.Timeout>();
+    
+    toasts.forEach((toast) => {
+      if (timeouts.has(toast.id)) {
+        clearTimeout(timeouts.get(toast.id)!);
+      }
+      
+      const timeout = setTimeout(() => {
+        removeToast(toast.id);
+        timeouts.delete(toast.id);
+      }, toast.timeout || 5000);
+      
+      timeouts.set(toast.id, timeout);
+    });
+    
+    return () => {
+      timeouts.forEach((timeout) => clearTimeout(timeout));
+      timeouts.clear();
+    };
+  }, [toasts, removeToast]);
+
+  // Memoize the context value to prevent unnecessary re-renders
+  const contextValue = useMemo(() => ({
+    toasts,
+    showToast,
+    showSuccessToast,
+    showErrorToast,
+    showWarningToast,
+    showInfoToast,
+    removeToast
+  }), [toasts, showToast, showSuccessToast, showErrorToast, showWarningToast, showInfoToast, removeToast]);
+
+  return (
+    <ToastContext.Provider value={contextValue}>
+      {children}
+      <ToastList toasts={toasts} removeToast={removeToast} />
     </ToastContext.Provider>
   );
 }

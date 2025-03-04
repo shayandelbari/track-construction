@@ -59,6 +59,9 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   try {
     const { userId } = await auth();
+
+    const { searchParams } = new URL(req.url);
+    const projectId = searchParams.get('projectId');
     
     // Check if user is authenticated
     if (!userId) {
@@ -79,6 +82,11 @@ export async function GET(req: NextRequest) {
     const projects = await Project.find({
       _id: { $in: projectIds }
     }).sort({ updatedAt: -1 });
+
+    if (projectId) {
+      const project = await Project.findById(projectId);
+      return NextResponse.json({ project }, { status: 200 });
+    }
     
     return NextResponse.json({ projects }, { status: 200 });
   } catch (error) {

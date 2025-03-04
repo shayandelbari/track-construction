@@ -57,6 +57,7 @@ export const projectsApi = {
         params: { projectId: id },
         headers: getHeaders(token),
       });
+      console.log(data);
       return data.project;
     } catch (error: any) {
       throw new Error(error.response?.data?.error || 'Failed to fetch project');

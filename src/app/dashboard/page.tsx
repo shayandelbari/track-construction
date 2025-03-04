@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@clerk/nextjs';
+import { useUser, useAuth } from '@clerk/nextjs';
 import { 
   Table, 
   Button, 
@@ -24,14 +24,13 @@ import {
   LockClosedIcon,
   FolderIcon
 } from '@heroicons/react/24/outline';
-import { projectsApi } from '@/lib/api';
+import { projectsApi, permissionsApi } from '@/lib/api';
 import { IProject } from '@/types/api-types';
 import { useToast } from '@/components/ToastContainer';
 import { ProjectRole } from '@/lib/permissions';
 import { mapApiErrorToToast } from '@/lib/toasts';
-import { useAuth } from '@clerk/nextjs';
-import { permissionsApi } from '@/lib/api';
 import { UserButton } from '@clerk/nextjs';
+import ProjectForm from '@/components/ProjectForm';
 
 // Interface for project with role information
 interface ProjectWithRole extends IProject {
@@ -40,6 +39,7 @@ interface ProjectWithRole extends IProject {
 
 export default function Dashboard() {
   const { isLoaded, isSignedIn, user } = useUser();
+  const { getToken } = useAuth();
   const router = useRouter();
   const { showToast, showSuccessToast, showErrorToast } = useToast();
   
@@ -50,6 +50,7 @@ export default function Dashboard() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedProject, setSelectedProject] = useState<ProjectWithRole | null>(null);
+  const [showEditModal, setShowEditModal] = useState(false);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -62,7 +63,11 @@ export default function Dashboard() {
       if (isSignedIn) {
         try {
           setLoading(true);
-          const data = await projectsApi.getProjects();
+          const token = await getToken();
+          if (!token) {
+            throw new Error('Failed to get authentication token');
+          }
+          const data = await projectsApi.getProjects(token);
           setProjects(data);
         } catch (err: any) {
           showToast(mapApiErrorToToast(err));
@@ -76,7 +81,7 @@ export default function Dashboard() {
     if (isLoaded) {
       fetchProjects();
     }
-  }, [isLoaded, isSignedIn, showToast]);
+  }, [isLoaded, isSignedIn, showToast, getToken]);
 
   // Handle form input changes
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -88,17 +93,14 @@ export default function Dashboard() {
   };
 
   // Create new project
-  const handleCreateProject = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!formData.name || !formData.summary) {
-      showErrorToast('Name and summary are required.');
-      return;
-    }
-    
+  const handleCreateProject = async (formData: { name: string; summary: string }) => {
     try {
       setActionLoading(true);
-      const newProject = await projectsApi.createProject(formData.name, formData.summary);
+      const token = await getToken();
+      if (!token) {
+        throw new Error('Failed to get authentication token');
+      }
+      const newProject = await projectsApi.createProject(formData.name, formData.summary, token);
       
       // Add owner role to the new project for display
       const projectWithRole = { 
@@ -108,8 +110,6 @@ export default function Dashboard() {
       
       setProjects([...projects, projectWithRole]);
       setShowCreateModal(false);
-      setFormData({ name: '', summary: '' });
-      
       showSuccessToast('Project created successfully');
     } catch (err: any) {
       showToast(mapApiErrorToToast(err));
@@ -125,6 +125,10 @@ export default function Dashboard() {
     
     try {
       setActionLoading(true);
+      const token = await getToken();
+      if (!token) {
+        throw new Error('Failed to get authentication token');
+      }
       
       // Check if user has permission to delete
       if (selectedProject.role !== ProjectRole.OWNER) {
@@ -133,7 +137,7 @@ export default function Dashboard() {
         return;
       }
       
-      await projectsApi.deleteProject(selectedProject._id.toString());
+      await projectsApi.deleteProject(selectedProject._id.toString(), token);
       setProjects(projects.filter(p => p._id !== selectedProject._id));
       setShowDeleteModal(false);
       setSelectedProject(null);
@@ -158,7 +162,6 @@ export default function Dashboard() {
     
     try {
       const userRole = await permissionsApi.getRole(project._id.toString(), user.id);
-      console.log('User role:', userRole);
       if (!userRole) return false;
 
       const roleValues = {
@@ -188,10 +191,46 @@ export default function Dashboard() {
         return;
       }
       
-      router.push(`/projects/${project._id}/edit`);
+      setSelectedProject(project);
+      setShowEditModal(true);
     } catch (err) {
       console.error('Error checking edit permission:', err);
       showErrorToast('Failed to check edit permission');
+    }
+  };
+
+  // Handle project update
+  const handleUpdateProject = async (formData: { name: string; summary: string }) => {
+    if (!selectedProject) return;
+    
+    try {
+      setActionLoading(true);
+      const token = await getToken();
+      if (!token) {
+        throw new Error('Failed to get authentication token');
+      }
+      
+      const updatedProject = await projectsApi.updateProject(
+        selectedProject._id.toString(),
+        formData,
+        token
+      );
+      
+      // Update the projects list with the updated project
+      setProjects(projects.map(p => 
+        p._id === selectedProject._id 
+          ? { ...updatedProject, role: selectedProject.role }
+          : p
+      ));
+      
+      setShowEditModal(false);
+      setSelectedProject(null);
+      showSuccessToast('Project updated successfully');
+    } catch (err: any) {
+      showToast(mapApiErrorToToast(err));
+      console.error('Error updating project:', err);
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -308,7 +347,7 @@ export default function Dashboard() {
                     color="blue" 
                     size="xs" 
                     onClick={() => handleEditProject(project)}
-                    disabled={loading}
+                    disabled={loading || actionLoading}
                   >
                     <PencilIcon className="h-4 w-4 mr-1" />
                     Edit
@@ -317,7 +356,7 @@ export default function Dashboard() {
                     color="red" 
                     size="xs" 
                     onClick={() => openDeleteModal(project)}
-                    disabled={loading}
+                    disabled={loading || actionLoading}
                   >
                     <TrashIcon className="h-4 w-4 mr-1" />
                     Delete
@@ -333,38 +372,50 @@ export default function Dashboard() {
       <Modal show={showCreateModal} onClose={() => setShowCreateModal(false)}>
         <Modal.Header>Create New Project</Modal.Header>
         <Modal.Body>
-          <form id="createProjectForm" className="space-y-4" onSubmit={handleCreateProject}>
-            <div>
-              <Label htmlFor="name" value="Project Name" />
-              <TextInput
-                id="name"
-                name="name"
-                placeholder="Enter project name"
-                required
-                value={formData.name}
-                onChange={handleInputChange}
-              />
-            </div>
-            <div>
-              <Label htmlFor="summary" value="Summary" />
-              <Textarea
-                id="summary"
-                name="summary"
-                placeholder="Brief description of the project"
-                required
-                rows={4}
-                value={formData.summary}
-                onChange={handleInputChange}
-              />
-            </div>
-          </form>
+          <ProjectForm onSubmit={handleCreateProject} />
         </Modal.Body>
         <Modal.Footer>
-          <Button form="createProjectForm" type="submit" disabled={actionLoading}>
-            {actionLoading ? <Spinner size="sm" className="mr-2" /> : <PlusCircleIcon className="h-5 w-5 mr-2" />}
+          <Button 
+            form="projectForm" 
+            type="submit" 
+            disabled={actionLoading}
+          >
+            {actionLoading ? (
+              <Spinner size="sm" className="mr-2" />
+            ) : (
+              <PlusCircleIcon className="h-5 w-5 mr-2" />
+            )}
             Create Project
           </Button>
           <Button color="gray" onClick={() => setShowCreateModal(false)}>
+            Cancel
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      {/* Edit Project Modal */}
+      <Modal show={showEditModal} onClose={() => setShowEditModal(false)}>
+        <Modal.Header>Edit Project</Modal.Header>
+        <Modal.Body>
+          <ProjectForm
+            initialData={selectedProject || undefined}
+            onSubmit={handleUpdateProject}
+          />
+        </Modal.Body>
+        <Modal.Footer>
+          <Button 
+            form="projectForm" 
+            type="submit" 
+            disabled={actionLoading}
+          >
+            {actionLoading ? (
+              <Spinner size="sm" className="mr-2" />
+            ) : (
+              <PencilIcon className="h-5 w-5 mr-2" />
+            )}
+            Update Project
+          </Button>
+          <Button color="gray" onClick={() => setShowEditModal(false)}>
             Cancel
           </Button>
         </Modal.Footer>
@@ -386,7 +437,11 @@ export default function Dashboard() {
         </Modal.Body>
         <Modal.Footer>
           <Button color="red" onClick={handleDeleteProject} disabled={actionLoading}>
-            {actionLoading ? <Spinner size="sm" className="mr-2" /> : <TrashIcon className="h-5 w-5 mr-2" />}
+            {actionLoading ? (
+              <Spinner size="sm" className="mr-2" />
+            ) : (
+              <TrashIcon className="h-5 w-5 mr-2" />
+            )}
             Delete
           </Button>
           <Button color="gray" onClick={() => setShowDeleteModal(false)}>
