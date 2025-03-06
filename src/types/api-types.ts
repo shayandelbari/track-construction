@@ -23,7 +23,7 @@ export interface IProjectSpec {
   tag: string;
   location: string;
   status: string;
-  dueDate: Date;
+  dueDate?: Date;
   description?: string;
   insights: string;
   createdAt: Date;

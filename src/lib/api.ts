@@ -186,7 +186,7 @@ export const specsApi = {
       tag: string;
       location: string;
       status: string;
-      dueDate: string | Date;
+      dueDate?: string | Date;
       description?: string;
       insights?: string;
     },

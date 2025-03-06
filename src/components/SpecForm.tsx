@@ -165,14 +165,13 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
       </div>
 
       <div>
-        <Label htmlFor="dueDate" value="Due Date" />
+        <Label htmlFor="dueDate" value="Due Date (Optional)" />
         <TextInput
           id="dueDate"
           name="dueDate"
           type="date"
           value={formData.dueDate}
           onChange={handleInputChange}
-          required
         />
       </div>
 

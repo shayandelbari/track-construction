@@ -54,7 +54,6 @@ EXAMPLE JSON OUTPUT:
             "tag": "Electrical",
             "location": "Throughout House",
             "status": "Pending",
-            "dueDate": "2024-04-20",
             "insights": "Required materials: Cat6 ethernet cables, smart switches, motion sensors, and a central control hub. Consider using energy-efficient LED fixtures throughout"
         },
         {
@@ -73,9 +72,9 @@ Each specification must include:
 - tag: A category or type of construction work
 - location: Specific area or zone where the work needs to be done
 - status: Current status (Pending, In Progress, Completed, etc.)
-- dueDate: When the task should be completed (YYYY-MM-DD format)
+- dueDate: (Optional) When the task should be completed (YYYY-MM-DD format). Only include if a specific timeline is mentioned or can be reasonably inferred.
 - decision: (Optional) Specific decisions or requirements mentioned by the user that affect this task
 - insights: Detailed list of required materials, tools, and technical considerations for the task
 
-Note: The 'decision' field should only be included if the user has specifically mentioned a decision or requirement that affects this particular task. The 'insights' field should focus on practical construction materials, tools, and technical considerations needed to complete the task.
+Note: The 'decision' field should only be included if the user has specifically mentioned a decision or requirement that affects this particular task. The 'insights' field should focus on practical construction materials, tools, and technical considerations needed to complete the task. The 'dueDate' field is optional and should only be included if a specific timeline is mentioned or can be reasonably inferred from the project description.
 `;
