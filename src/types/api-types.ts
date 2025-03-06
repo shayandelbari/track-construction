@@ -24,7 +24,7 @@ export interface IProjectSpec {
   location: string;
   status: string;
   dueDate: Date;
-  description: string;
+  description?: string;
   insights: string;
   createdAt: Date;
   updatedAt: Date;

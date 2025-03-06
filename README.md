@@ -92,6 +92,7 @@ Required environment variables are documented in `.env.example`. Make sure to se
 - `MONGODB_URI`: Your MongoDB connection string
 - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`: Clerk public key
 - `CLERK_SECRET_KEY`: Clerk secret key
+- `DEEPSEEK_API_KEY`: Your DeepSeek API key for AI features
 
 ## Project Structure
 

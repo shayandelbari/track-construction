@@ -187,7 +187,7 @@ export const specsApi = {
       location: string;
       status: string;
       dueDate: string | Date;
-      description: string;
+      description?: string;
       insights?: string;
     },
     token?: string

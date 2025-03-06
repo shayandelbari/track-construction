@@ -31,6 +31,7 @@ import { ProjectRole } from '@/lib/permissions';
 import { mapApiErrorToToast } from '@/lib/toasts';
 import { UserButton } from '@clerk/nextjs';
 import ProjectForm from '@/components/ProjectForm';
+import NewProjectPopup from '@/components/NewProjectPopup';
 
 // Interface for project with role information
 interface ProjectWithRole extends IProject {
@@ -57,27 +58,30 @@ export default function Dashboard() {
     summary: ''
   });
 
-  // Fetch projects when component mounts
-  useEffect(() => {
-    async function fetchProjects() {
-      if (isSignedIn) {
-        try {
-          setLoading(true);
-          const token = await getToken();
-          if (!token) {
-            throw new Error('Failed to get authentication token');
-          }
-          const data = await projectsApi.getProjects(token);
-          setProjects(data);
-        } catch (err: any) {
-          showToast(mapApiErrorToToast(err));
-          console.error('Error fetching projects:', err);
-        } finally {
-          setLoading(false);
+  const [isPopupOpen, setIsPopupOpen] = useState(false);
+
+  // Fetch projects function
+  const fetchProjects = async () => {
+    if (isSignedIn) {
+      try {
+        setLoading(true);
+        const token = await getToken();
+        if (!token) {
+          throw new Error('Failed to get authentication token');
         }
+        const data = await projectsApi.getProjects(token);
+        setProjects(data);
+      } catch (err: any) {
+        showToast(mapApiErrorToToast(err));
+        console.error('Error fetching projects:', err);
+      } finally {
+        setLoading(false);
       }
     }
+  };
 
+  // Fetch projects when component mounts
+  useEffect(() => {
     if (isLoaded) {
       fetchProjects();
     }
@@ -301,7 +305,7 @@ export default function Dashboard() {
       <div className="p-8">
         <div className="flex justify-between items-center mb-8">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">All Projects</h2>
-          <Button color="blue" onClick={() => setShowCreateModal(true)}>
+          <Button color="blue" onClick={() => setIsPopupOpen(true)}>
             <PlusCircleIcon className="h-5 w-5 mr-2" />
             New Project
           </Button>
@@ -314,7 +318,7 @@ export default function Dashboard() {
         ) : projects.length === 0 ? (
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-8 rounded-lg text-center">
             <p className="text-gray-500 dark:text-gray-400 mb-4">You don't have any projects yet.</p>
-            <Button color="blue" onClick={() => setShowCreateModal(true)}>
+            <Button color="blue" onClick={() => setIsPopupOpen(true)}>
               <PlusCircleIcon className="h-5 w-5 mr-2" />
               Create your first project
             </Button>
@@ -449,6 +453,17 @@ export default function Dashboard() {
           </Button>
         </Modal.Footer>
       </Modal>
+
+      {/* New Project Popup */}
+      {isPopupOpen && (
+        <NewProjectPopup 
+          onClose={() => setIsPopupOpen(false)} 
+          onProjectCreated={() => {
+            // Refresh the projects list
+            fetchProjects();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -145,7 +145,7 @@ export async function POST(req: NextRequest) {
     const { name, tag, location, status, dueDate, description, insights } = body;
     
     // Validate required fields
-    if (!name || !tag || !location || !status || !dueDate || !description) {
+    if (!name || !tag || !location || !status || !dueDate) {
       return NextResponse.json(
         { error: 'Bad request: Missing required fields' },
         { status: 400 }
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
       location,
       status,
       dueDate: new Date(dueDate),
-      description,
+      description: description || '',
       insights: insights || '',
       createdAt: new Date(),
       updatedAt: new Date()

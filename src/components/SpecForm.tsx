@@ -177,13 +177,12 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
       </div>
 
       <div>
-        <Label htmlFor="description" value="Description" />
+        <Label htmlFor="description" value="Description (Optional)" />
         <Textarea
           id="description"
           name="description"
           value={formData.description}
           onChange={handleInputChange}
-          required
           rows={4}
         />
       </div>
