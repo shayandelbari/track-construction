@@ -1,0 +1,56 @@
+import ApiClient from './index';
+import { IProject } from '@/types/api-types';
+
+class ProjectsApi extends ApiClient {
+  async create(name: string, summary: string, token?: string): Promise<IProject> {
+    return this.request<{ project: IProject }>({
+      method: 'POST',
+      url: '/api/projects',
+      data: { name, summary },
+      headers: this.getHeaders(token),
+      errorMessage: 'Failed to create project'
+    }).then(data => data.project);
+  }
+
+  async getAll(token?: string): Promise<IProject[]> {
+    return this.request<{ projects: IProject[] }>({
+      method: 'GET',
+      url: '/api/projects',
+      headers: this.getHeaders(token),
+      errorMessage: 'Failed to fetch projects'
+    }).then(data => data.projects);
+  }
+
+  async getOne(id: string, token?: string): Promise<IProject> {
+    return this.request<{ project: IProject }>({
+      method: 'GET',
+      url: '/api/projects',
+      params: { projectId: id },
+      headers: this.getHeaders(token),
+      errorMessage: 'Failed to fetch project'
+    }).then(data => data.project);
+  }
+
+  async update(id: string, updates: { name?: string; summary?: string }, token?: string): Promise<IProject> {
+    return this.request<{ project: IProject }>({
+      method: 'PUT',
+      url: '/api/projects',
+      params: { projectId: id },
+      data: updates,
+      headers: this.getHeaders(token),
+      errorMessage: 'Failed to update project'
+    }).then(data => data.project);
+  }
+
+  async delete(id: string, token?: string): Promise<void> {
+    return this.request({
+      method: 'DELETE',
+      url: '/api/projects',
+      params: { projectId: id },
+      headers: this.getHeaders(token),
+      errorMessage: 'Failed to delete project'
+    });
+  }
+}
+
+export const projectsApi = new ProjectsApi(); 

@@ -29,9 +29,9 @@ export async function POST(request: Request) {
             );
         }
 
-        if (prompt.length > 1000) {
+        if (prompt.length > 2000) {
             return NextResponse.json(
-                { error: 'Project description must not exceed 1000 characters' },
+                { error: 'Project description must not exceed 2000 characters' },
                 { status: 400 }
             );
         }
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
         // Create the project using the API client
         let project;
         try {
-            project = await projectsApi.createProject(
+            project = await projectsApi.create(
                 projectDetails.projectName,
                 projectDetails.summary,
                 token
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
         } catch (error: any) {
             console.error('Error generating specifications:', error);
             return NextResponse.json(
-                { error: error.message || 'Failed to generate specifications. Please try again.' },
+                { error: error.message ?? 'Failed to generate specifications. Please try again.' },
                 { status: 500 }
             );
         }
@@ -96,7 +96,7 @@ export async function POST(request: Request) {
         try {
             specs = await Promise.all(
                 specsResponse.specs.map(spec => 
-                    specsApi.createSpec(
+                    specsApi.create(
                         project._id,
                         {
                             name: spec.name,
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
                             location: spec.location,
                             status: spec.status,
                             dueDate: new Date(spec.dueDate),
-                            description: spec.decision || '',
+                            description: spec.decision ?? '',
                             insights: spec.insights
                         },
                         token

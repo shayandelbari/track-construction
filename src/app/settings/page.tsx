@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Button, Label, TextInput, Card } from 'flowbite-react';
+import { Button, Label, TextInput, Card, Spinner } from 'flowbite-react';
 import { useRouter } from 'next/navigation';
 
 interface UserSettings {
@@ -81,7 +81,10 @@ export default function SettingsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">Loading...</div>
+        <div className="text-center">
+          <Spinner size="xl" />
+          <div className="mt-2 text-gray-600">Loading settings...</div>
+        </div>
       </div>
     );
   }
@@ -153,7 +156,12 @@ export default function SettingsPage() {
                 type="submit"
                 disabled={isSaving}
               >
-                {isSaving ? 'Saving...' : 'Save Changes'}
+                {isSaving ? (
+                  <>
+                    <Spinner size="sm" className="mr-2" />
+                    Saving...
+                  </>
+                ) : 'Save Changes'}
               </Button>
             </div>
           </form>

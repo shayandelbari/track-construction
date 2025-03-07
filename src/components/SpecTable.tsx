@@ -9,11 +9,11 @@ import { mapApiErrorToToast, ToastType, createToast } from '@/lib/toasts';
 import { specsApi } from '@/lib/api';
 
 interface SpecTableProps {
-  specs: IProjectSpec[];
-  projectId: string;
-  onSpecUpdate: (specId: string) => void;
-  onSpecDelete: (specId: string) => void;
-  onSpecSelect: (spec: IProjectSpec) => void;
+  readonly specs: IProjectSpec[];
+  readonly projectId: string;
+  readonly onSpecUpdate: (specId: string) => void;
+  readonly onSpecDelete: (specId: string) => void;
+  readonly onSpecSelect: (spec: IProjectSpec) => void;
 }
 
 export default function SpecTable({ 
@@ -38,7 +38,7 @@ export default function SpecTable({
 
     try {
       setLoading(specToDelete._id);
-      await specsApi.deleteSpec(projectId, specToDelete._id);
+      await specsApi.delete(projectId, specToDelete._id);
       showToast(createToast(ToastType.SUCCESS, 'Spec deleted successfully'));
       onSpecDelete(specToDelete._id);
       setShowDeleteModal(false);
@@ -129,7 +129,7 @@ export default function SpecTable({
                   </Badge>
                 </Table.Cell>
                 <Table.Cell>
-                  {new Date(spec.dueDate).toLocaleDateString()}
+                  {spec.dueDate ? new Date(spec.dueDate).toLocaleDateString() : 'N/A'}
                 </Table.Cell>
                 <Table.Cell>
                   <div className="flex items-center gap-2">

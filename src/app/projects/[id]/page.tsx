@@ -19,16 +19,16 @@ import {
   PlusIcon,
   ArrowUpTrayIcon
 } from '@heroicons/react/24/outline';
-import { projectsApi, specsApi, filesApi } from '@/lib/api';
+import { projectsApi, specsApi, filesApi, permissionsApi } from '@/lib/api';
 import { IProject, IProjectSpec, IProjectFile } from '@/types/api-types';
 import { useToast } from '@/components/ToastContainer';
 import { mapApiErrorToToast, ToastType, createToast } from '@/lib/toasts';
 import { ProjectRole } from '@/lib/permissions';
-import { permissionsApi } from '@/lib/api';
 import SpecTable from '@/components/SpecTable';
 import SpecPanel from '@/components/SpecPanel';
 import ProjectForm from '@/components/ProjectForm';
 import FileList from '@/components/FileList';
+import { ConfirmationModal } from '@/components';
 
 export default function ProjectPage() {
   const params = useParams();
@@ -44,6 +44,8 @@ export default function ProjectPage() {
   const [selectedSpec, setSelectedSpec] = useState<IProjectSpec | null>(null);
   const [showSpecPanel, setShowSpecPanel] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
   const [files, setFiles] = useState<IProjectFile[]>([]);
   const [loadingFiles, setLoadingFiles] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
@@ -58,7 +60,7 @@ export default function ProjectPage() {
           if (!token) {
             throw new Error('Failed to get authentication token');
           }
-          const data = await projectsApi.getProject(params.id as string, token);
+          const data = await projectsApi.getOne(params.id as string, token);
           setProject(data);
           
           // Fetch user's role for this project
@@ -66,7 +68,7 @@ export default function ProjectPage() {
           setUserRole(role as ProjectRole);
 
           // Fetch specs
-          const specsData = await specsApi.getSpecs(params.id as string);
+          const specsData = await specsApi.getAll(params.id as string, token);
           setSpecs(specsData);
         } catch (err: any) {
           showToast(mapApiErrorToToast(err));
@@ -96,7 +98,7 @@ export default function ProjectPage() {
       if (!token) {
         throw new Error('Failed to get authentication token');
       }
-      const data = await projectsApi.getProject(params.id as string, token);
+      const data = await projectsApi.getOne(params.id as string, token);
       setProject(data);
       
       // Fetch user's role for this project
@@ -104,7 +106,7 @@ export default function ProjectPage() {
       setUserRole(role as ProjectRole);
 
       // Fetch specs
-      const specsData = await specsApi.getSpecs(params.id as string);
+      const specsData = await specsApi.getAll(params.id as string, token);
       setSpecs(specsData);
     } catch (err: any) {
       showToast(mapApiErrorToToast(err));
@@ -117,7 +119,11 @@ export default function ProjectPage() {
   const fetchFiles = async () => {
     try {
       setLoadingFiles(true);
-      const filesData = await filesApi.getFiles(params.id as string);
+      const token = await getToken();
+      if (!token) {
+        throw new Error('Failed to get authentication token');
+      }
+      const filesData = await filesApi.getAll(params.id as string, token);
       setFiles(filesData);
     } catch (error: any) {
       showToast(mapApiErrorToToast(error));
@@ -131,15 +137,20 @@ export default function ProjectPage() {
     if (!project || !user?.id) return;
     
     try {
+      setActionLoading(true);
       const token = await getToken();
       if (!token) {
         throw new Error('Failed to get authentication token');
       }
-      await projectsApi.deleteProject(project._id.toString(), token);
+      await projectsApi.delete(project._id.toString(), token);
       router.push('/dashboard');
+      showToast(createToast(ToastType.SUCCESS, 'Project deleted successfully'));
     } catch (err: any) {
       showToast(mapApiErrorToToast(err));
       console.error('Error deleting project:', err);
+    } finally {
+      setActionLoading(false);
+      setShowDeleteModal(false);
     }
   };
 
@@ -152,7 +163,7 @@ export default function ProjectPage() {
       if (!token) {
         throw new Error('Failed to get authentication token');
       }
-      const updatedProject = await projectsApi.updateProject(project._id.toString(), formData, token);
+      const updatedProject = await projectsApi.update(project._id.toString(), formData, token);
       setProject(updatedProject);
       setShowEditModal(false);
       showToast(createToast(ToastType.SUCCESS, 'Project updated successfully'));
@@ -181,7 +192,7 @@ export default function ProjectPage() {
     if (!project) return;
     
     try {
-      await specsApi.deleteSpec(project._id.toString(), specId);
+      await specsApi.delete(project._id.toString(), specId);
       setSpecs(specs.filter(spec => spec._id !== specId));
       showToast(createToast(ToastType.SUCCESS, 'Spec deleted successfully'));
     } catch (err: any) {
@@ -225,7 +236,7 @@ export default function ProjectPage() {
 
     try {
       setIsUploading(true);
-      const uploadedFile = await filesApi.uploadFile(params.id as string, file);
+      const uploadedFile = await filesApi.upload(params.id as string, file);
       setFiles(prev => [uploadedFile, ...prev]);
       showToast(createToast(ToastType.SUCCESS, 'File uploaded successfully'));
     } catch (error: any) {
@@ -240,7 +251,7 @@ export default function ProjectPage() {
 
   const handleDeleteFile = async (fileId: string) => {
     try {
-      await filesApi.deleteFile(params.id as string, fileId);
+      await filesApi.delete(params.id as string, fileId);
       setFiles(prev => prev.filter(file => file._id !== fileId));
       showToast(createToast(ToastType.SUCCESS, 'File deleted successfully'));
     } catch (error: any) {
@@ -290,32 +301,43 @@ export default function ProjectPage() {
     <div className="p-8">
       {/* Project Header */}
       <div className="flex justify-between items-start mb-8">
-        <div>
-          <div className="flex items-center space-x-3 mb-2">
+        <div className="flex-1 mr-4">
+          <div className="flex items-center space-x-3 mb-4">
             <FolderIcon className="h-8 w-8 text-blue-500" />
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              {project.name}
-            </h1>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
+                {project.name}
+              </h1>
+              <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+                <span>Created: {formatDate(project.createdAt)}</span>
+                <span>Updated: {formatDate(project.updatedAt)}</span>
+                <Badge color={getRoleBadgeColor(userRole)}>
+                  {userRole || 'Member'}
+                </Badge>
+              </div>
+            </div>
           </div>
-          <p className="text-gray-500 dark:text-gray-400 mb-2">
-            {project.summary}
-          </p>
-          <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
-            <span>Created: {formatDate(project.createdAt)}</span>
-            <span>Last Updated: {formatDate(project.updatedAt)}</span>
-            <Badge color={getRoleBadgeColor(userRole)}>
-              {userRole || 'Member'}
-            </Badge>
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Project Summary</h2>
+            </div>
+            <div className="px-6 py-4">
+              <div className="prose prose-lg dark:prose-invert max-w-none">
+                <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                  {project.summary}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="flex space-x-2">
+        <div className="flex space-x-2 flex-shrink-0">
           {userRole === ProjectRole.OWNER && (
             <>
               <Button color="blue" size="sm" onClick={() => setShowEditModal(true)}>
                 <PencilIcon className="h-4 w-4 mr-2" />
                 Edit Project
               </Button>
-              <Button color="red" size="sm" onClick={handleDeleteProject}>
+              <Button color="red" size="sm" onClick={() => setShowDeleteModal(true)}>
                 <TrashIcon className="h-4 w-4 mr-2" />
                 Delete Project
               </Button>
@@ -413,6 +435,17 @@ export default function ProjectPage() {
           onSpecDelete={handleDeleteSpec}
         />
       )}
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmationModal
+        show={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDeleteProject}
+        title="Delete Project"
+        message={`Are you sure you want to delete "${project.name}"?`}
+        submessage="This action cannot be undone. All project data, specs, files, and comments will be permanently removed."
+        isLoading={actionLoading}
+      />
 
       {/* Edit Project Modal */}
       <Modal show={showEditModal} onClose={() => setShowEditModal(false)}>

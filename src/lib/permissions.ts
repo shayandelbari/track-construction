@@ -29,21 +29,6 @@ export enum Permission {
   DELETE_FILE = 'delete_file'
 }
 
-// Map permissions to minimum required role level
-const permissionRequirements = {
-  [Permission.VIEW_PROJECT]: roleHierarchy[ProjectRole.VIEWER],
-  [Permission.EDIT_PROJECT]: roleHierarchy[ProjectRole.OWNER],
-  [Permission.DELETE_PROJECT]: roleHierarchy[ProjectRole.OWNER],
-  [Permission.MANAGE_ROLES]: roleHierarchy[ProjectRole.OWNER],
-  [Permission.CREATE_SPEC]: roleHierarchy[ProjectRole.EDITOR],
-  [Permission.EDIT_SPEC]: roleHierarchy[ProjectRole.EDITOR],
-  [Permission.DELETE_SPEC]: roleHierarchy[ProjectRole.OWNER],
-  [Permission.ADD_COMMENT]: roleHierarchy[ProjectRole.VIEWER],
-  [Permission.DELETE_COMMENT]: roleHierarchy[ProjectRole.EDITOR], // Users can delete their own comments regardless of role
-  [Permission.UPLOAD_FILE]: roleHierarchy[ProjectRole.EDITOR],
-  [Permission.DELETE_FILE]: roleHierarchy[ProjectRole.EDITOR]  // Owners and uploaders can delete files
-};
-
 /**
  * Checks if a user has access to a project (any role)
  * @param projectId - The project ID

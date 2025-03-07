@@ -5,33 +5,33 @@ import { specsApi } from '@/lib/api';
 import { IProjectSpec } from '@/types/api-types';
 
 interface SpecFormProps {
-  projectId: string;
-  initialData?: Partial<IProjectSpec>;
-  onSubmit: (data: Omit<IProjectSpec, '_id' | 'projectId' | 'createdAt' | 'updatedAt'>) => void;
-  onCancel: () => void;
+  readonly projectId: string;
+  readonly initialData?: Partial<IProjectSpec>;
+  readonly onSubmit: (data: Omit<IProjectSpec, '_id' | 'projectId' | 'createdAt' | 'updatedAt'>) => void;
+  readonly onCancel: () => void;
 }
 
 export default function SpecForm({ projectId, initialData, onSubmit, onCancel }: SpecFormProps) {
   const [formData, setFormData] = useState({
-    name: initialData?.name || '',
-    tag: initialData?.tag || '',
-    location: initialData?.location || '',
-    status: initialData?.status || 'pending',
+    name: initialData?.name ?? '',
+    tag: initialData?.tag ?? '',
+    location: initialData?.location ?? '',
+    status: initialData?.status ?? 'pending',
     dueDate: initialData?.dueDate ? new Date(initialData.dueDate).toISOString().split('T')[0] : '',
-    description: initialData?.description || '',
-    insights: initialData?.insights || ''
+    description: initialData?.description ?? '',
+    insights: initialData?.insights ?? ''
   });
 
   const [existingTags, setExistingTags] = useState<string[]>([]);
-  const [tagInput, setTagInput] = useState(initialData?.tag || '');
+  const [tagInput, setTagInput] = useState(initialData?.tag ?? '');
   const [showTagSuggestions, setShowTagSuggestions] = useState(false);
 
   // Fetch existing tags from specs
   useEffect(() => {
     async function fetchTags() {
       try {
-        const specs = await specsApi.getSpecs(projectId);
-        const tags = [...new Set(specs.map(spec => spec.tag).filter(Boolean))];
+        const specs = await specsApi.getAll(projectId);
+        const tags = [...new Set(specs.map((spec: IProjectSpec) => spec.tag).filter(Boolean))];
         setExistingTags(tags);
       } catch (error) {
         console.error('Error fetching tags:', error);
@@ -44,7 +44,7 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
   useEffect(() => {
     if (initialData?.tag) {
       setTagInput(initialData.tag);
-      setFormData(prev => ({ ...prev, tag: initialData.tag || '' }));
+      setFormData(prev => ({ ...prev, tag: initialData.tag ?? '' }));
     }
   }, [initialData?.tag]);
 

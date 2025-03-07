@@ -46,7 +46,7 @@ function Navigation() {
     async function fetchProjects() {
       if (isSignedIn) {
         try {
-          const data = await projectsApi.getProjects();
+          const data = await projectsApi.getAll();
           setProjects(data);
         } catch (err) {
           console.error('Error fetching projects:', err);

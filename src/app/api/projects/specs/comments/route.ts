@@ -14,7 +14,6 @@ export async function GET(req: NextRequest) {
   try {
     const { userId } = await auth();
     const { searchParams } = new URL(req.url);
-    const projectId = searchParams.get('projectId');
     const specId = searchParams.get('specId');
     const commentId = searchParams.get('commentId');
     

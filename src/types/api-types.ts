@@ -1,5 +1,13 @@
 // Types for API responses without mongoose dependencies
 
+export interface UserData {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  imageUrl: string;
+  fullName: string;
+}
+
 export interface IProject {
   _id: string;
   name: string;
@@ -40,12 +48,22 @@ export interface ISpecComment {
 
 export interface IProjectFile {
   _id: string;
-  projectId: string;
-  specId?: string;
   fileName: string;
-  fileSize: number;
   fileType: string;
+  fileSize: number;
   fileUrl: string;
   uploadedBy: string;
-  uploadedAt: Date;
-} 
+  uploadedAt: string;
+  projectId: string;
+  specId?: string;
+}
+
+export type DiscussionItem = {
+  type: 'comment' | 'file';
+  _id: string;
+  createdAt: string | Date;
+  content?: string;
+  userId?: string;
+  user?: UserData;
+  file?: IProjectFile;
+}; 
