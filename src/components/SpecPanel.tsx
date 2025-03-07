@@ -344,7 +344,7 @@ export default function SpecPanel({
               <span className="text-sm text-gray-500">
                 {formatCommentDate(item.createdAt)}
               </span>
-              {userId === item.userId && !isViewer && (
+              {userId === item.userId && (
                 <div className="flex items-center space-x-2 ml-2">
                   <Button
                     color="gray"
@@ -636,7 +636,6 @@ export default function SpecPanel({
                         placeholder="Write a comment..."
                         rows={3}
                         className="block w-full"
-                        disabled={isViewer}
                       />
                     </div>
                     <div className="flex flex-col space-y-2">
@@ -644,7 +643,7 @@ export default function SpecPanel({
                         color="blue"
                         size="sm"
                         onClick={handleSubmitComment}
-                        disabled={isSubmitting || !newComment.trim() || isViewer}
+                        disabled={isSubmitting || !newComment.trim()}
                         className="px-4"
                       >
                         {isSubmitting ? (

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, clerkClient } from '@clerk/nextjs/server';
-import { User, EmailAddress } from '@clerk/nextjs/server';
+import { auth, clerkClient, User, EmailAddress } from '@clerk/nextjs/server';
 
 export async function GET(req: NextRequest) {
   try {

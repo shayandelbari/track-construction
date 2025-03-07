@@ -61,7 +61,10 @@ export default function ProjectPage() {
   const [selectedRole, setSelectedRole] = useState<ProjectRole>(ProjectRole.VIEWER);
   const [isSearching, setIsSearching] = useState(false);
   const [showRoleSelector, setShowRoleSelector] = useState(false);
-  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [showShareConfirmation, setShowShareConfirmation] = useState(false);
+  const [showRemoveConfirmation, setShowRemoveConfirmation] = useState(false);
+  const [projectUsers, setProjectUsers] = useState<any[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
 
   useEffect(() => {
     async function fetchProject() {
@@ -305,7 +308,7 @@ export default function ProjectPage() {
 
   const handleRoleSelect = (role: ProjectRole) => {
     setSelectedRole(role);
-    setShowConfirmation(true);
+    setShowShareConfirmation(true);
   };
 
   const handleShareProject = async () => {
@@ -326,7 +329,7 @@ export default function ProjectPage() {
       setSelectedUser(null);
       setSelectedRole(ProjectRole.VIEWER);
       setShowRoleSelector(false);
-      setShowConfirmation(false);
+      setShowShareConfirmation(false);
     } catch (err: any) {
       showToast(mapApiErrorToToast(err));
       console.error('Error sharing project:', err);
@@ -334,6 +337,70 @@ export default function ProjectPage() {
       setActionLoading(false);
     }
   };
+
+  const fetchProjectUsers = async () => {
+    if (!project) return;
+    
+    try {
+      setLoadingUsers(true);
+      const token = await getToken();
+      if (!token) {
+        throw new Error('Failed to get authentication token');
+      }
+      const users = await projectsApi.getUsers(project._id.toString(), token);
+      setProjectUsers(users);
+    } catch (error: any) {
+      showToast(mapApiErrorToToast(error));
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  const handleUpdateUserRole = async (userId: string, newRole: ProjectRole) => {
+    if (!project) return;
+    
+    try {
+      setActionLoading(true);
+      const token = await getToken();
+      if (!token) {
+        throw new Error('Failed to get authentication token');
+      }
+      await projectsApi.updateUserRole(project._id.toString(), userId, newRole, token);
+      showToast(createToast(ToastType.SUCCESS, 'User role updated successfully'));
+      fetchProjectUsers(); // Refresh the users list
+    } catch (error: any) {
+      showToast(mapApiErrorToToast(error));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRemoveUser = async (userId: string) => {
+    if (!project) return;
+    
+    try {
+      setActionLoading(true);
+      const token = await getToken();
+      if (!token) {
+        throw new Error('Failed to get authentication token');
+      }
+      await projectsApi.removeUser(project._id.toString(), userId, token);
+      showToast(createToast(ToastType.SUCCESS, 'User access removed successfully'));
+      fetchProjectUsers(); // Refresh the users list
+      setShowRemoveConfirmation(false); // Close the confirmation modal
+      setSelectedUser(null); // Clear the selected user
+    } catch (error: any) {
+      showToast(mapApiErrorToToast(error));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (showShareModal) {
+      fetchProjectUsers();
+    }
+  }, [showShareModal]);
 
   if (!isLoaded) {
     return (
@@ -425,81 +492,152 @@ export default function ProjectPage() {
                   <ChevronDownIcon className={`h-4 w-4 ml-1 transition-transform ${showShareModal ? 'rotate-180' : ''}`} />
                 </div>
                 {showShareModal && (
-                  <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50">
-                    <div className="p-2">
-                      <div className="flex items-center gap-2 mb-2">
-                        <TextInput
-                          type="text"
-                          placeholder="Search users by name or email..."
-                          value={searchQuery}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            setSearchQuery(value);
-                            if (value.trim()) {
-                              handleSearchUsers();
-                            }
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleSearchUsers();
-                            }
-                          }}
-                          className="flex-1 bg-white dark:bg-gray-700"
-                          autoFocus
-                        />
-                        <Button
-                          color="blue"
-                          size="sm"
-                          onClick={handleSearchUsers}
-                          disabled={isSearching || !searchQuery.trim()}
-                        >
-                          {isSearching ? (
-                            <Spinner size="sm" />
+                  <div className="absolute right-0 mt-2 w-96 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50">
+                    <div className="p-4">
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Manage Project Access</h3>
+                      
+                      {/* Existing Users Section */}
+                      <div className="mb-6">
+                        <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Users with Access</h4>
+                        <div className="space-y-3 max-h-64 overflow-y-auto">
+                          {loadingUsers ? (
+                            <div className="flex justify-center py-4">
+                              <Spinner size="sm" />
+                            </div>
+                          ) : projectUsers.length === 0 ? (
+                            <div className="text-center py-4 text-gray-500 dark:text-gray-400">
+                              No users have access to this project yet.
+                            </div>
                           ) : (
-                            <MagnifyingGlassIcon className="h-4 w-4" />
-                          )}
-                        </Button>
-                      </div>
-                      <div className="max-h-64 overflow-y-auto">
-                        {searchResults.length === 0 ? (
-                          <div className="text-center py-4 text-gray-500 dark:text-gray-400">
-                            {isSearching ? (
-                              <div className="flex items-center justify-center gap-2">
-                                <Spinner size="sm" />
-                                Searching...
-                              </div>
-                            ) : (
-                              'No users found. Try searching by name or email.'
-                            )}
-                          </div>
-                        ) : (
-                          <div className="divide-y divide-gray-200 dark:divide-gray-700">
-                            {searchResults.map((user) => (
-                              <div
-                                key={user.id}
-                                onClick={() => handleUserSelect(user)}
-                                className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"
-                              >
-                                <div className="flex items-center gap-3">
-                                  <img
-                                    src={user.imageUrl}
-                                    alt={user.firstName || user.username}
-                                    className="w-8 h-8 rounded-full"
-                                  />
-                                  <div>
-                                    <div className="font-medium text-gray-900 dark:text-white">
-                                      {user.firstName} {user.lastName}
+                            projectUsers
+                              .filter(user => user.role !== ProjectRole.OWNER)
+                              .map((user) => (
+                                <div key={user.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                                  <div className="flex items-center space-x-3 min-w-0">
+                                    <img
+                                      src={user.imageUrl}
+                                      alt={user.firstName || user.username}
+                                      className="w-8 h-8 rounded-full flex-shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <div className="font-medium text-gray-900 dark:text-white truncate">
+                                        {user.firstName} {user.lastName}
+                                      </div>
+                                      <div className="text-sm text-gray-500 dark:text-gray-400 truncate max-w-[200px]">
+                                        {user.emailAddresses[0]?.emailAddress}
+                                      </div>
                                     </div>
-                                    <div className="text-sm text-gray-500 dark:text-gray-400">
-                                      {user.emailAddresses[0]?.emailAddress}
+                                  </div>
+                                  <div className="flex items-center space-x-2 ml-4">
+                                    <Dropdown
+                                      label={
+                                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                                          {user.role === ProjectRole.EDITOR ? 'Editor' : 'Viewer'}
+                                        </span>
+                                      }
+                                      dismissOnClick={true}
+                                    >
+                                      <Dropdown.Item onClick={() => handleUpdateUserRole(user.id, ProjectRole.VIEWER)}>
+                                        Change to Viewer
+                                      </Dropdown.Item>
+                                      <Dropdown.Item onClick={() => handleUpdateUserRole(user.id, ProjectRole.EDITOR)}>
+                                        Change to Editor
+                                      </Dropdown.Item>
+                                      <Dropdown.Divider />
+                                      <Dropdown.Item onClick={() => {
+                                        setSelectedUser(user);
+                                        setShowRemoveConfirmation(true);
+                                      }} className="text-red-600 dark:text-red-400">
+                                        Remove Access
+                                      </Dropdown.Item>
+                                    </Dropdown>
+                                  </div>
+                                </div>
+                              ))
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Add New User Section */}
+                      <div className="border-t dark:border-gray-700 pt-4">
+                        <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Add New User</h4>
+                        <div className="flex items-center gap-2 mb-2">
+                          <TextInput
+                            type="text"
+                            placeholder="Search users by name or email..."
+                            value={searchQuery}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              setSearchQuery(value);
+                              if (value.trim()) {
+                                handleSearchUsers();
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleSearchUsers();
+                              }
+                            }}
+                            className="flex-1 bg-white dark:bg-gray-700"
+                            autoFocus
+                          />
+                          <Button
+                            color="blue"
+                            size="sm"
+                            onClick={handleSearchUsers}
+                            disabled={isSearching || !searchQuery.trim()}
+                          >
+                            {isSearching ? (
+                              <Spinner size="sm" />
+                            ) : (
+                              <MagnifyingGlassIcon className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </div>
+                        <div className="max-h-64 overflow-y-auto">
+                          {searchResults.length === 0 ? (
+                            <div className="text-center py-4 text-gray-500 dark:text-gray-400">
+                              {isSearching ? (
+                                <div className="flex items-center justify-center gap-2">
+                                  <Spinner size="sm" />
+                                  Searching...
+                                </div>
+                              ) : (
+                                'No users found. Try searching by name or email.'
+                              )}
+                            </div>
+                          ) : (
+                            <div className="divide-y divide-gray-200 dark:divide-gray-700">
+                              {searchResults.map((user) => (
+                                <div
+                                  key={user.id}
+                                  onClick={() => {
+                                    setSelectedUser(user);
+                                    setShowRoleSelector(true);
+                                  }}
+                                  className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"
+                                >
+                                  <div className="flex items-center gap-3">
+                                    <img
+                                      src={user.imageUrl}
+                                      alt={user.firstName || user.username}
+                                      className="w-8 h-8 rounded-full flex-shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <div className="font-medium text-gray-900 dark:text-white truncate">
+                                        {user.firstName} {user.lastName}
+                                      </div>
+                                      <div className="text-sm text-gray-500 dark:text-gray-400 truncate max-w-[200px]">
+                                        {user.emailAddresses[0]?.emailAddress}
+                                      </div>
                                     </div>
                                   </div>
                                 </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -697,8 +835,8 @@ export default function ProjectPage() {
         </Modal.Body>
       </Modal>
 
-      {/* Confirmation Modal */}
-      <Modal show={showConfirmation} onClose={() => setShowConfirmation(false)} size="sm">
+      {/* Share Confirmation Modal */}
+      <Modal show={showShareConfirmation} onClose={() => setShowShareConfirmation(false)} size="sm">
         <Modal.Header>Confirm Share</Modal.Header>
         <Modal.Body>
           <div className="space-y-4">
@@ -739,7 +877,55 @@ export default function ProjectPage() {
               'Confirm Share'
             )}
           </Button>
-          <Button color="gray" onClick={() => setShowConfirmation(false)}>
+          <Button color="gray" onClick={() => setShowShareConfirmation(false)}>
+            Cancel
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      {/* Remove Access Confirmation Modal */}
+      <Modal show={showRemoveConfirmation} onClose={() => setShowRemoveConfirmation(false)} size="sm">
+        <Modal.Header>Remove Access</Modal.Header>
+        <Modal.Body>
+          <div className="space-y-4">
+            <div className="flex items-center space-x-3">
+              <img
+                src={selectedUser?.imageUrl}
+                alt={selectedUser?.firstName || selectedUser?.username}
+                className="w-10 h-10 rounded-full"
+              />
+              <div>
+                <div className="font-medium">
+                  {selectedUser?.firstName} {selectedUser?.lastName}
+                </div>
+                <div className="text-sm text-gray-500 dark:text-gray-400">
+                  {selectedUser?.emailAddresses[0]?.emailAddress}
+                </div>
+              </div>
+            </div>
+            <div className="text-center">
+              <p className="text-gray-700 dark:text-gray-300">
+                Are you sure you want to remove {selectedUser?.firstName} {selectedUser?.lastName}'s access to this project?
+              </p>
+            </div>
+          </div>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button
+            color="red"
+            onClick={() => handleRemoveUser(selectedUser?.id)}
+            disabled={actionLoading}
+          >
+            {actionLoading ? (
+              <>
+                <Spinner size="sm" className="mr-2" />
+                Removing...
+              </>
+            ) : (
+              'Remove Access'
+            )}
+          </Button>
+          <Button color="gray" onClick={() => setShowRemoveConfirmation(false)}>
             Cancel
           </Button>
         </Modal.Footer>

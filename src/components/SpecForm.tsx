@@ -23,8 +23,7 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
   });
 
   const [existingTags, setExistingTags] = useState<string[]>([]);
-  const [tagInput, setTagInput] = useState(initialData?.tag ?? '');
-  const [showTagSuggestions, setShowTagSuggestions] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Fetch existing tags from specs
   useEffect(() => {
@@ -39,14 +38,6 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
     }
     fetchTags();
   }, [projectId]);
-
-  // Update tag input when initialData changes
-  useEffect(() => {
-    if (initialData?.tag) {
-      setTagInput(initialData.tag);
-      setFormData(prev => ({ ...prev, tag: initialData.tag ?? '' }));
-    }
-  }, [initialData?.tag]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -63,6 +54,10 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
       dueDate: new Date(formData.dueDate)
     });
   };
+
+  const filteredTags = existingTags.filter(tag => 
+    tag.toLowerCase().includes(formData.tag.toLowerCase())
+  );
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -82,20 +77,24 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
         <TextInput
           id="tag"
           name="tag"
-          value={tagInput}
-          onChange={handleTagInputChange}
-          onFocus={() => setShowTagSuggestions(true)}
+          value={formData.tag}
+          onChange={handleInputChange}
+          onFocus={() => setShowSuggestions(true)}
+          onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
           placeholder="Enter or select a tag"
           required
         />
-        {showTagSuggestions && filteredTags.length > 0 && (
+        {showSuggestions && filteredTags.length > 0 && (
           <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg">
             <ul className="py-1">
-              {filteredTags.map(tag => (
+              {filteredTags.map((tag: string) => (
                 <li
                   key={tag}
                   className="px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
-                  onClick={() => handleTagSelect(tag)}
+                  onClick={() => {
+                    setFormData(prev => ({ ...prev, tag }));
+                    setShowSuggestions(false);
+                  }}
                 >
                   {tag}
                 </li>

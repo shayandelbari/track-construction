@@ -39,6 +39,7 @@ export default function Dashboard() {
   const [projects, setProjects] = useState<ProjectWithRole[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [projectPermissions, setProjectPermissions] = useState<Record<string, { canEdit: boolean; canDelete: boolean }>>({});
   
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -58,6 +59,17 @@ export default function Dashboard() {
         }
         const data = await projectsApi.getAll(token);
         setProjects(data);
+        
+        // Fetch permissions for each project
+        const permissions: Record<string, { canEdit: boolean; canDelete: boolean }> = {};
+        for (const project of data) {
+          const [canEdit, canDelete] = await Promise.all([
+            canPerformAction(project, ProjectRole.EDITOR),
+            canPerformAction(project, ProjectRole.OWNER)
+          ]);
+          permissions[project._id.toString()] = { canEdit, canDelete };
+        }
+        setProjectPermissions(permissions);
       } catch (err: any) {
         showToast(mapApiErrorToToast(err));
         console.error('Error fetching projects:', err);
@@ -293,7 +305,11 @@ export default function Dashboard() {
     return (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects.map((project) => (
-              <Card key={project._id.toString()} className="h-full">
+              <Card 
+                key={project._id.toString()} 
+                className="h-full cursor-pointer hover:shadow-lg transition-shadow duration-200"
+                onClick={() => handleViewProject(project)}
+              >
                 <div className="flex justify-between items-start mb-2">
                   <h3 className="text-lg font-medium text-gray-900 dark:text-white">
                     {project.name}
@@ -310,28 +326,45 @@ export default function Dashboard() {
                   <p>Last Updated: {formatDate(project.updatedAt)}</p>
                 </div>
                 <div className="mt-4 flex gap-2">
-                  <Button color="gray" size="xs" onClick={() => handleViewProject(project)}>
+                  <Button 
+                    color="gray" 
+                    size="xs" 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleViewProject(project);
+                    }}
+                  >
                     <EyeIcon className="h-4 w-4 mr-1" />
                     View
                   </Button>
-                  <Button 
-                    color="blue" 
-                    size="xs" 
-                    onClick={() => handleEditProject(project)}
-                    disabled={loading || actionLoading}
-                  >
-                    <PencilIcon className="h-4 w-4 mr-1" />
-                    Edit
-                  </Button>
-                  <Button 
-                    color="red" 
-                    size="xs" 
-                    onClick={() => openDeleteModal(project)}
-                    disabled={loading || actionLoading}
-                  >
-                    <TrashIcon className="h-4 w-4 mr-1" />
-                    Delete
-                  </Button>
+                  {projectPermissions[project._id.toString()]?.canEdit && (
+                    <Button 
+                      color="blue" 
+                      size="xs" 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEditProject(project);
+                      }}
+                      disabled={loading || actionLoading}
+                    >
+                      <PencilIcon className="h-4 w-4 mr-1" />
+                      Edit
+                    </Button>
+                  )}
+                  {projectPermissions[project._id.toString()]?.canDelete && (
+                    <Button 
+                      color="red" 
+                      size="xs" 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDeleteModal(project);
+                      }}
+                      disabled={loading || actionLoading}
+                    >
+                      <TrashIcon className="h-4 w-4 mr-1" />
+                      Delete
+                    </Button>
+                  )}
                 </div>
               </Card>
             ))}

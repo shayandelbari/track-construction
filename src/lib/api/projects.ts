@@ -2,6 +2,15 @@ import ApiClient from './index';
 import { IProject } from '@/types/api-types';
 import { ProjectRole } from '@/lib/permissions';
 
+interface ProjectUser {
+  id: string;
+  firstName: string;
+  lastName: string;
+  imageUrl: string;
+  emailAddresses: { emailAddress: string }[];
+  role: ProjectRole;
+}
+
 class ProjectsApi extends ApiClient {
   async create(name: string, summary: string, token?: string): Promise<IProject> {
     return this.request<{ project: IProject }>({
@@ -60,6 +69,37 @@ class ProjectsApi extends ApiClient {
       data: { projectId, targetUserId, role },
       headers: this.getHeaders(token),
       errorMessage: 'Failed to share project'
+    });
+  }
+
+  async getUsers(projectId: string, token?: string): Promise<ProjectUser[]> {
+    return this.request<{ users: ProjectUser[] }>({
+      method: 'GET',
+      url: '/api/projects/users',
+      params: { projectId },
+      headers: this.getHeaders(token),
+      errorMessage: 'Failed to fetch project users'
+    }).then(data => data.users);
+  }
+
+  async updateUserRole(projectId: string, userId: string, role: ProjectRole, token?: string): Promise<void> {
+    return this.request({
+      method: 'PUT',
+      url: '/api/projects/users/role',
+      params: { projectId, userId },
+      data: { role },
+      headers: this.getHeaders(token),
+      errorMessage: 'Failed to update user role'
+    });
+  }
+
+  async removeUser(projectId: string, userId: string, token?: string): Promise<void> {
+    return this.request({
+      method: 'DELETE',
+      url: '/api/projects/users',
+      params: { projectId, userId },
+      headers: this.getHeaders(token),
+      errorMessage: 'Failed to remove user from project'
     });
   }
 }

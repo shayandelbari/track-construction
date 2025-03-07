@@ -115,10 +115,8 @@ function Navigation() {
           <div className="rounded-lg bg-gray-50 dark:bg-gray-700 p-3">
             <div className="flex items-center space-x-3 mb-3">
               <UserButton />
-              <UserButton />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                  {user?.fullName ?? 'Anonymous User'}
                   {user?.fullName ?? 'Anonymous User'}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
@@ -138,7 +136,6 @@ function Navigation() {
                 onClick={() => signOut()}
                 className="flex items-center space-x-2 w-full px-2 py-1.5 text-sm text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600"
               >
-                <ArrowRightEndOnRectangleIcon className="h-4 w-4" />
                 <ArrowRightEndOnRectangleIcon className="h-4 w-4" />
                 <span>Sign out</span>
               </button>
