@@ -34,6 +34,26 @@ A modern web application for managing construction projects, specifications, and
 - Real-time updates
 - Toast notifications for actions
 
+### File Management
+- Upload and manage files within projects and specifications
+- Support for multiple file types:
+  - Images (PNG, JPG, GIF, etc.)
+  - Documents (PDF, DOC, DOCX)
+  - Text files (TXT, MD, CSV)
+  - Archives (ZIP, RAR, 7Z)
+- Advanced file preview system:
+  - Inline and modal preview modes
+  - Fullscreen support
+  - Download functionality
+  - Responsive sizing and centering
+  - Dark mode support
+
+### AI Features
+- AI-powered project generation
+- Automated specification creation
+- Smart project analysis
+- Context-aware suggestions
+
 ## Tech Stack
 
 - **Frontend**:
@@ -92,7 +112,7 @@ Required environment variables are documented in `.env.example`. Make sure to se
 - `MONGODB_URI`: Your MongoDB connection string
 - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`: Clerk public key
 - `CLERK_SECRET_KEY`: Clerk secret key
-- `DEEPSEEK_API_KEY`: Your DeepSeek API key for AI features
+- `GEMINI_API_KEY`: Your Gemini API key for AI-powered features
 
 ## Project Structure
 
@@ -181,7 +201,7 @@ src/
 - `POST /api/projects/files?projectId={id}` - Upload a file
   ```typescript
   body: FormData with:
-    - file: File
+    - file: File (Supported types: images, PDFs, documents, text files, archives)
     - specId?: string (optional)
   ```
 - `DELETE /api/projects/files?projectId={id}&fileId={fileId}` - Delete a file
@@ -199,6 +219,12 @@ headers: {
   'Authorization': `Bearer ${token}`,
   'Content-Type': 'application/json'
 }
+```
+
+### AI Endpoints
+- `POST /api/projects/handle-prompt` - Generate project and specifications
+```typescript
+body: { prompt: string }
 ```
 
 ## Authentication & Authorization
@@ -224,3 +250,54 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 ## Support
 
 For support, email [support@example.com](mailto:support@example.com) or open an issue in the repository.
+
+## File Preview Features
+
+The application includes a comprehensive file preview system:
+
+### Supported File Types
+- Images: Full preview with responsive sizing and centering
+- PDFs: Embedded viewer with proper height handling
+- Text Files: Syntax-highlighted preview for .txt, .md, and .csv files
+- Other files: Download option
+
+### Preview Modes
+- Inline Preview: Compact view within discussions and file lists
+- Modal Preview: Expandable view with fullscreen support
+- Download Option: Direct file download for all file types
+
+### UI/UX Features
+- Responsive sizing for all preview types
+- Proper centering for images in both inline and fullscreen modes
+- Height constraints to maintain usability
+- Dark mode support for all preview types
+- Smooth transitions between preview modes
+
+### Technical Details
+- Lazy loading for better performance
+- Text file content caching
+- TypeScript strict mode compliant
+- Accessible keyboard navigation
+- Error handling for unsupported file types
+
+## AI Integration
+
+The application leverages AI for enhanced project management:
+
+### Features
+- Project Generation: Create detailed project structures from descriptions
+- Specification Generation: Automatically generate project specifications
+- Smart Analysis: AI-powered insights for project planning
+- Context-Aware Suggestions: Intelligent recommendations based on project context
+
+### Usage
+1. Provide a project description
+2. Configure generation options (number of specs, detail level)
+3. Review and customize generated content
+4. Fine-tune specifications as needed
+
+### Technical Notes
+- Requires valid GEMINI_API_KEY
+- Implements rate limiting and error handling
+- Supports customization of generation parameters
+- Maintains data consistency with manual edits

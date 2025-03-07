@@ -42,7 +42,7 @@ const NewProjectPopup: React.FC<NewProjectPopupProps> = ({ onClose, onProjectCre
         setIsSubmitting(true);
         try {
             // Send the prompt to the backend API
-            const response = await axios.post('/api/projects/handlePrompt', { 
+            const response = await axios.post('/api/projects/handle-prompt', { 
                 prompt: userPrompt.trim() 
             });
             
