@@ -4,15 +4,10 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useAuth } from '@clerk/nextjs';
 import { 
-  Table, 
   Button, 
   Spinner, 
   Badge,
   Modal,
-  Label,
-  TextInput,
-  Textarea,
-  Tooltip,
   Card
 } from 'flowbite-react';
 import { 
@@ -21,16 +16,14 @@ import {
   EyeIcon, 
   PlusCircleIcon,
   ExclamationCircleIcon,
-  LockClosedIcon,
-  FolderIcon
 } from '@heroicons/react/24/outline';
 import { projectsApi, permissionsApi } from '@/lib/api';
 import { IProject } from '@/types/api-types';
 import { useToast } from '@/components/ToastContainer';
 import { ProjectRole } from '@/lib/permissions';
 import { mapApiErrorToToast } from '@/lib/toasts';
-import { UserButton } from '@clerk/nextjs';
 import ProjectForm from '@/components/ProjectForm';
+import NewProjectPopup from '@/components/NewProjectPopup';
 
 // Interface for project with role information
 interface ProjectWithRole extends IProject {
@@ -52,45 +45,34 @@ export default function Dashboard() {
   const [selectedProject, setSelectedProject] = useState<ProjectWithRole | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
   
-  const [formData, setFormData] = useState({
-    name: '',
-    summary: ''
-  });
+  const [isPopupOpen, setIsPopupOpen] = useState(false);
+
+  // Fetch projects function
+  const fetchProjects = async () => {
+    if (isSignedIn) {
+      try {
+        setLoading(true);
+        const token = await getToken();
+        if (!token) {
+          throw new Error('Failed to get authentication token');
+        }
+        const data = await projectsApi.getAll(token);
+        setProjects(data);
+      } catch (err: any) {
+        showToast(mapApiErrorToToast(err));
+        console.error('Error fetching projects:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
 
   // Fetch projects when component mounts
   useEffect(() => {
-    async function fetchProjects() {
-      if (isSignedIn) {
-        try {
-          setLoading(true);
-          const token = await getToken();
-          if (!token) {
-            throw new Error('Failed to get authentication token');
-          }
-          const data = await projectsApi.getProjects(token);
-          setProjects(data);
-        } catch (err: any) {
-          showToast(mapApiErrorToToast(err));
-          console.error('Error fetching projects:', err);
-        } finally {
-          setLoading(false);
-        }
-      }
-    }
-
     if (isLoaded) {
       fetchProjects();
     }
   }, [isLoaded, isSignedIn, showToast, getToken]);
-
-  // Handle form input changes
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: value
-    });
-  };
 
   // Create new project
   const handleCreateProject = async (formData: { name: string; summary: string }) => {
@@ -100,7 +82,7 @@ export default function Dashboard() {
       if (!token) {
         throw new Error('Failed to get authentication token');
       }
-      const newProject = await projectsApi.createProject(formData.name, formData.summary, token);
+      const newProject = await projectsApi.create(formData.name, formData.summary, token);
       
       // Add owner role to the new project for display
       const projectWithRole = { 
@@ -137,7 +119,7 @@ export default function Dashboard() {
         return;
       }
       
-      await projectsApi.deleteProject(selectedProject._id.toString(), token);
+      await projectsApi.delete(selectedProject._id.toString(), token);
       setProjects(projects.filter(p => p._id !== selectedProject._id));
       setShowDeleteModal(false);
       setSelectedProject(null);
@@ -210,7 +192,7 @@ export default function Dashboard() {
         throw new Error('Failed to get authentication token');
       }
       
-      const updatedProject = await projectsApi.updateProject(
+      const updatedProject = await projectsApi.update(
         selectedProject._id.toString(),
         formData,
         token
@@ -295,31 +277,20 @@ export default function Dashboard() {
     );
   }
 
-  return (
-    <div className="h-full bg-gray-50 dark:bg-gray-900">
-      {/* Main Content Area */}
-      <div className="p-8">
-        <div className="flex justify-between items-center mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">All Projects</h2>
-          <Button color="blue" onClick={() => setShowCreateModal(true)}>
-            <PlusCircleIcon className="h-5 w-5 mr-2" />
-            New Project
-          </Button>
-        </div>
-
-        {loading && projects.length === 0 ? (
-          <div className="flex justify-center items-center h-80">
-            <Spinner size="xl" />
-          </div>
-        ) : projects.length === 0 ? (
+  function showProjectsGrid() {
+    if (projects.length === 0) {
+      return (
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-8 rounded-lg text-center">
             <p className="text-gray-500 dark:text-gray-400 mb-4">You don't have any projects yet.</p>
-            <Button color="blue" onClick={() => setShowCreateModal(true)}>
+            <Button className="m-auto" color="blue" onClick={() => setIsPopupOpen(true)}>
               <PlusCircleIcon className="h-5 w-5 mr-2" />
               Create your first project
             </Button>
           </div>
-        ) : (
+        )
+    }
+
+    return (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects.map((project) => (
               <Card key={project._id.toString()} className="h-full">
@@ -328,7 +299,7 @@ export default function Dashboard() {
                     {project.name}
                   </h3>
                   <Badge color={getRoleBadgeColor(project.role)}>
-                    {project.role || (project.creatorId === user?.id ? 'Owner' : 'Member')}
+                    {project.role ?? (project.creatorId === user?.id ? 'Owner' : 'Member')}
                   </Badge>
                 </div>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mb-4 line-clamp-2">
@@ -365,7 +336,26 @@ export default function Dashboard() {
               </Card>
             ))}
           </div>
-        )}
+        )
+  }
+
+  return (
+    <div className="h-full bg-gray-50 dark:bg-gray-900">
+      {/* Main Content Area */}
+      <div className="p-8">
+        <div className="flex justify-between items-center mb-8">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">All Projects</h2>
+          <Button color="blue" onClick={() => setIsPopupOpen(true)}>
+            <PlusCircleIcon className="h-5 w-5 mr-2" />
+            New Project
+          </Button>
+        </div>
+
+        {loading && projects.length === 0 ? (
+          <div className="flex justify-center items-center h-80">
+            <Spinner size="xl" />
+          </div>
+        ) : showProjectsGrid()}
       </div>
 
       {/* Create Project Modal */}
@@ -449,6 +439,17 @@ export default function Dashboard() {
           </Button>
         </Modal.Footer>
       </Modal>
+
+      {/* New Project Popup */}
+      {isPopupOpen && (
+        <NewProjectPopup 
+          onClose={() => setIsPopupOpen(false)} 
+          onProjectCreated={() => {
+            // Refresh the projects list
+            fetchProjects();
+          }}
+        />
+      )}
     </div>
   );
 }

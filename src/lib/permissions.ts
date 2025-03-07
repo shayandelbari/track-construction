@@ -29,21 +29,6 @@ export enum Permission {
   DELETE_FILE = 'delete_file'
 }
 
-// Map permissions to minimum required role level
-const permissionRequirements = {
-  [Permission.VIEW_PROJECT]: roleHierarchy[ProjectRole.VIEWER],
-  [Permission.EDIT_PROJECT]: roleHierarchy[ProjectRole.OWNER],
-  [Permission.DELETE_PROJECT]: roleHierarchy[ProjectRole.OWNER],
-  [Permission.MANAGE_ROLES]: roleHierarchy[ProjectRole.OWNER],
-  [Permission.CREATE_SPEC]: roleHierarchy[ProjectRole.EDITOR],
-  [Permission.EDIT_SPEC]: roleHierarchy[ProjectRole.EDITOR],
-  [Permission.DELETE_SPEC]: roleHierarchy[ProjectRole.OWNER],
-  [Permission.ADD_COMMENT]: roleHierarchy[ProjectRole.VIEWER],
-  [Permission.DELETE_COMMENT]: roleHierarchy[ProjectRole.EDITOR], // Users can delete their own comments regardless of role
-  [Permission.UPLOAD_FILE]: roleHierarchy[ProjectRole.EDITOR],
-  [Permission.DELETE_FILE]: roleHierarchy[ProjectRole.EDITOR]  // Owners and uploaders can delete files
-};
-
 /**
  * Checks if a user has access to a project (any role)
  * @param projectId - The project ID
@@ -88,7 +73,8 @@ export async function isProjectOwner(projectId: string, userId: string): Promise
   if (!projectId || !userId) return false;
   
   try {
-    return await permissionsApi.isOwner(projectId, userId);
+    const { role } = await permissionsApi.getAllPermissions(projectId, userId);
+    return role === ProjectRole.OWNER;
   } catch (error) {
     console.error('Error checking if user is owner:', error);
     return false;
@@ -106,7 +92,8 @@ export async function hasProjectRole(projectId: string, userId: string, role: st
   if (!projectId || !userId || !role) return false;
   
   try {
-    return await permissionsApi.hasRole(projectId, role, userId);
+    const { role: userRole } = await permissionsApi.getAllPermissions(projectId, userId);
+    return userRole === role;
   } catch (error) {
     console.error('Error checking user role:', error);
     return false;
@@ -118,19 +105,18 @@ export async function hasProjectRole(projectId: string, userId: string, role: st
  * @param projectId - The project ID
  * @param userId - The user ID
  * @param permission - The permission to check
- * @param ownerId - Optional owner ID for specific permission checks
+ * @param resourceOwnerId - Optional owner ID for specific permission checks
  * @returns A boolean indicating if the user has the permission
  */
 export async function hasPermission(
   projectId: string, 
   userId: string, 
   permission: Permission,
-  resourceOwnerId?: string // Used for checking if user owns a comment or file
+  resourceOwnerId?: string
 ): Promise<boolean> {
   if (!projectId || !userId) return false;
   
   try {
-    // Convert the Permission enum to its string value
     return await permissionsApi.hasPermission(projectId, permission, userId, resourceOwnerId);
   } catch (error) {
     console.error('Error checking permission:', error);
@@ -172,4 +158,31 @@ export function getPermissionError(permission: Permission): string {
   };
   
   return errorMessages[permission] || 'You do not have permission to perform this action';
+}
+
+/**
+ * Gets all permissions for a user in a project
+ * @param projectId - The project ID
+ * @param userId - The user ID
+ * @returns Object containing role, permissions map, and access status
+ */
+export async function getAllProjectPermissions(projectId: string, userId: string) {
+  if (!projectId || !userId) {
+    return {
+      role: null,
+      permissions: {},
+      hasAccess: false
+    };
+  }
+  
+  try {
+    return await permissionsApi.getAllPermissions(projectId, userId);
+  } catch (error) {
+    console.error('Error getting all permissions:', error);
+    return {
+      role: null,
+      permissions: {},
+      hasAccess: false
+    };
+  }
 }

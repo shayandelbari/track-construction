@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useUser, useAuth } from '@clerk/nextjs';
 import { Spinner } from 'flowbite-react';
 import { ExclamationCircleIcon } from '@heroicons/react/24/outline';
-import { specsApi } from '@/lib/api';
+import { specsApi } from '@/lib/api/specs';
 import { IProjectSpec } from '@/types/api-types';
 import { useToast } from '@/components/ToastContainer';
 import { mapApiErrorToToast, ToastType, createToast } from '@/lib/toasts';
@@ -35,7 +35,7 @@ export default function SpecPage() {
           if (!token) {
             throw new Error('Failed to get authentication token');
           }
-          const data = await specsApi.getSpec(projectId, specId, token);
+          const data = await specsApi.getOne(projectId, specId, token);
           setSpec(data);
         } catch (err: any) {
           showToast(mapApiErrorToToast(err));
@@ -61,10 +61,10 @@ export default function SpecPage() {
       }
 
       if (isEdit && spec) {
-        await specsApi.updateSpec(projectId, spec._id.toString(), formData, token);
+        await specsApi.update(projectId, spec._id.toString(), formData, token);
         showToast(createToast(ToastType.SUCCESS, 'Specification updated successfully'));
       } else {
-        await specsApi.createSpec(projectId, formData, token);
+        await specsApi.create(projectId, formData, token);
         showToast(createToast(ToastType.SUCCESS, 'Specification created successfully'));
       }
 

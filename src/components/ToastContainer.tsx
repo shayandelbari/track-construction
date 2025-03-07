@@ -1,16 +1,14 @@
 'use client';
 
-import { useState, useEffect, createContext, useContext, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, createContext, useContext, useCallback, useMemo } from 'react';
 import { Toast } from 'flowbite-react';
 import { 
   CheckCircleIcon, 
   ExclamationCircleIcon,
   ExclamationTriangleIcon,
   InformationCircleIcon, 
-  XMarkIcon 
 } from '@heroicons/react/24/outline';
 import { ToastMessage, ToastType, createToast } from '@/lib/toasts';
-import React from 'react';
 
 // Create context for the toast system
 type ToastContextType = {
@@ -74,10 +72,10 @@ const ToastList = React.memo(function ToastList({ toasts, removeToast }: {
   return (
     <div className="fixed top-4 right-4 z-50 flex flex-col gap-2">
       {toasts.map((toast) => (
-        <Toast key={toast.id} className="max-w-md" color={getToastColor(toast.type as ToastType)}>
+        <Toast key={toast.id} className="max-w-md" color={getToastColor(toast.type)}>
           <div className="flex items-start">
             <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center">
-              {getToastIcon(toast.type as ToastType)}
+              {getToastIcon(toast.type)}
             </div>
             <div className="ml-3 text-sm font-normal">
               {toast.title && <div className="font-semibold">{toast.title}</div>}
@@ -130,13 +128,13 @@ export function ToastContainer({ children }: { children: React.ReactNode }) {
     
     toasts.forEach((toast) => {
       if (timeouts.has(toast.id)) {
-        clearTimeout(timeouts.get(toast.id)!);
+        clearTimeout(timeouts.get(toast.id));
       }
       
       const timeout = setTimeout(() => {
         removeToast(toast.id);
         timeouts.delete(toast.id);
-      }, toast.timeout || 5000);
+      }, toast.timeout ?? 5000);
       
       timeouts.set(toast.id, timeout);
     });

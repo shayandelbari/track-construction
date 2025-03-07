@@ -50,8 +50,8 @@ const ProjectSpecSchema = new mongoose.Schema<IProjectSpec>({
   tag: { type: String, required: true },
   location: { type: String, required: true },
   status: { type: String, required: true },
-  dueDate: { type: Date, required: true },
-  description: { type: String, required: true },
+  dueDate: { type: Date, required: false },
+  description: { type: String, required: false },
   insights: { type: String, required: false },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }

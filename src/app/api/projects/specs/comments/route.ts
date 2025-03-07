@@ -3,9 +3,9 @@ import { auth } from '@clerk/nextjs/server';
 import dbConnect from '@/lib/db';
 import { SpecComment, ProjectSpec } from '@/lib/models';
 import { 
-  hasPermission, 
   Permission, 
-  getPermissionError 
+  getPermissionError,
+  getAllProjectPermissions
 } from '@/lib/permissions';
 import { isValidObjectId } from 'mongoose';
 
@@ -14,7 +14,6 @@ export async function GET(req: NextRequest) {
   try {
     const { userId } = await auth();
     const { searchParams } = new URL(req.url);
-    const projectId = searchParams.get('projectId');
     const specId = searchParams.get('specId');
     const commentId = searchParams.get('commentId');
     
@@ -54,10 +53,10 @@ export async function GET(req: NextRequest) {
       );
     }
     
-    // Check if user has VIEW_PROJECT permission
-    const canView = await hasPermission(spec.projectId.toString(), userId, Permission.VIEW_PROJECT);
+    // Get all permissions at once
+    const { permissions, hasAccess } = await getAllProjectPermissions(spec.projectId.toString(), userId);
     
-    if (!canView) {
+    if (!hasAccess || !permissions.view_project) {
       return NextResponse.json(
         { error: getPermissionError(Permission.VIEW_PROJECT) },
         { status: 403 }
@@ -96,8 +95,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ 
       comments,
       permissions: {
-        canComment: await hasPermission(spec.projectId.toString(), userId, Permission.ADD_COMMENT),
-        canDelete: await hasPermission(spec.projectId.toString(), userId, Permission.DELETE_COMMENT)
+        canComment: permissions.add_comment,
+        canDelete: permissions.delete_comment
       }
     }, { status: 200 });
   } catch (error) {
@@ -152,10 +151,10 @@ export async function POST(req: NextRequest) {
       );
     }
     
-    // Check if user has ADD_COMMENT permission
-    const canComment = await hasPermission(spec.projectId.toString(), userId, Permission.ADD_COMMENT);
+    // Get all permissions at once
+    const { permissions } = await getAllProjectPermissions(spec.projectId.toString(), userId);
     
-    if (!canComment) {
+    if (!permissions.add_comment) {
       return NextResponse.json(
         { error: getPermissionError(Permission.ADD_COMMENT) },
         { status: 403 }
@@ -236,8 +235,20 @@ export async function DELETE(req: NextRequest) {
       );
     }
     
-    // Check if user has DELETE_COMMENT permission
-    const canDelete = await hasPermission(spec.projectId.toString(), userId, Permission.DELETE_COMMENT);
+    // Get the comment to check ownership
+    const comment = await SpecComment.findOne({ _id: commentId, specId });
+    if (!comment) {
+      return NextResponse.json(
+        { error: 'Not found: Comment does not exist' },
+        { status: 404 }
+      );
+    }
+    
+    // Get all permissions at once
+    const { permissions } = await getAllProjectPermissions(spec.projectId.toString(), userId);
+    
+    // Check if user has DELETE_COMMENT permission or is the comment owner
+    const canDelete = permissions.delete_comment || comment.userId === userId;
     
     if (!canDelete) {
       return NextResponse.json(
@@ -247,17 +258,7 @@ export async function DELETE(req: NextRequest) {
     }
     
     // Delete comment
-    const deletedComment = await SpecComment.findOneAndDelete({ 
-      _id: commentId,
-      specId
-    });
-    
-    if (!deletedComment) {
-      return NextResponse.json(
-        { error: 'Not found: Comment does not exist' },
-        { status: 404 }
-      );
-    }
+    await comment.deleteOne();
     
     return NextResponse.json(
       { message: 'Comment deleted successfully' },

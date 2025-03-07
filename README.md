@@ -8,24 +8,31 @@ A modern web application for managing construction projects, specifications, and
 - Create, view, edit, and delete construction projects
 - Organize projects with names, summaries, and metadata
 - Role-based access control (Owner, Editor, Viewer)
+- Project sharing functionality with customizable access levels
 
 ### Specifications (Specs)
 - Create and manage detailed specifications for each project
 - Track spec status, due dates, and locations
 - Add insights and descriptions to specs
 - Categorize specs with tags
+- Interactive spec panel with fullscreen support
+- Real-time updates for spec changes
 
 ### Comments & Collaboration
 - Real-time commenting system on specifications
 - Edit and delete your own comments
 - User avatars and names in comments
 - Threaded discussions
+- Role-based comment permissions (Viewers can view but not edit/delete)
 
 ### User Management
 - Secure authentication via Clerk
-- User roles and permissions
+- User roles and permissions:
+  - Owner: Full access to project, can manage roles and share projects
+  - Editor: Can edit specs, add comments, and upload files
+  - Viewer: Can view specs, comments, and files but cannot modify
 - Profile management
-- Team member management
+- Team member management with role-based sharing
 
 ### UI/UX
 - Modern, responsive design
@@ -33,6 +40,30 @@ A modern web application for managing construction projects, specifications, and
 - Interactive modals and panels
 - Real-time updates
 - Toast notifications for actions
+- Role-based UI elements (control buttons hidden for viewers)
+- Fullscreen support for spec panels
+- Smooth transitions and animations
+
+### File Management
+- Upload and manage files within projects and specifications
+- Support for multiple file types:
+  - Images (PNG, JPG, GIF, etc.)
+  - Documents (PDF, DOC, DOCX)
+  - Text files (TXT, MD, CSV)
+  - Archives (ZIP, RAR, 7Z)
+- Advanced file preview system:
+  - Inline and modal preview modes
+  - Fullscreen support
+  - Download functionality
+  - Responsive sizing and centering
+  - Dark mode support
+- Role-based file management (Viewers can view but not upload/delete)
+
+### AI Features
+- AI-powered project generation
+- Automated specification creation
+- Smart project analysis
+- Context-aware suggestions
 
 ## Tech Stack
 
@@ -92,6 +123,7 @@ Required environment variables are documented in `.env.example`. Make sure to se
 - `MONGODB_URI`: Your MongoDB connection string
 - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`: Clerk public key
 - `CLERK_SECRET_KEY`: Clerk secret key
+- `GEMINI_API_KEY`: Your Gemini API key for AI-powered features
 
 ## Project Structure
 
@@ -102,6 +134,10 @@ src/
 │   ├── dashboard/         # Dashboard page
 │   └── projects/         # Project pages
 ├── components/            # React components
+│   ├── SpecPanel/        # Specification panel component
+│   ├── SpecTable/        # Specifications table component
+│   ├── FileList/         # File list component
+│   └── FilePreview/      # File preview component
 ├── lib/                   # Utility functions and shared code
 │   ├── api/              # API client functions
 │   ├── models/           # Mongoose models
@@ -123,6 +159,10 @@ src/
   body: { name?: string, summary?: string }
   ```
 - `DELETE /api/projects?projectId={id}` - Delete a project
+- `POST /api/projects/share` - Share project with another user
+  ```typescript
+  body: { targetUserId: string, role: ProjectRole }
+  ```
 
 ### Project Roles
 - `GET /api/projects/roles?projectId={id}` - Get all roles for a project
@@ -171,6 +211,10 @@ src/
   ```typescript
   body: { content: string }
   ```
+- `PUT /api/projects/specs/comments?projectId={id}&specId={specId}&commentId={commentId}` - Update a comment
+  ```typescript
+  body: { content: string }
+  ```
 - `DELETE /api/projects/specs/comments?projectId={id}&specId={specId}&commentId={commentId}` - Delete a comment
 
 ### Files
@@ -180,7 +224,7 @@ src/
 - `POST /api/projects/files?projectId={id}` - Upload a file
   ```typescript
   body: FormData with:
-    - file: File
+    - file: File (Supported types: images, PDFs, documents, text files, archives)
     - specId?: string (optional)
   ```
 - `DELETE /api/projects/files?projectId={id}&fileId={fileId}` - Delete a file
@@ -200,13 +244,34 @@ headers: {
 }
 ```
 
+### AI Endpoints
+- `POST /api/projects/handle-prompt` - Generate project and specifications
+```typescript
+body: { prompt: string }
+```
+
 ## Authentication & Authorization
 
 The application uses Clerk for authentication and implements a role-based access control system:
 
-- **Owner**: Full access to project, can manage roles
-- **Editor**: Can edit specs and add comments
-- **Viewer**: Can view specs and add comments
+- **Owner**: 
+  - Full access to project
+  - Can manage roles and share projects
+  - Can edit and delete project details
+  - Can manage all specs, comments, and files
+
+- **Editor**: 
+  - Can edit specs
+  - Can add, edit, and delete comments
+  - Can upload and delete files
+  - Cannot manage project roles or delete the project
+
+- **Viewer**: 
+  - Can view project details
+  - Can view specs and their details
+  - Can view comments and files
+  - Cannot modify any content
+  - Cannot upload files or add comments
 
 ## Contributing
 
@@ -223,3 +288,54 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 ## Support
 
 For support, email [support@example.com](mailto:support@example.com) or open an issue in the repository.
+
+## File Preview Features
+
+The application includes a comprehensive file preview system:
+
+### Supported File Types
+- Images: Full preview with responsive sizing and centering
+- PDFs: Embedded viewer with proper height handling
+- Text Files: Syntax-highlighted preview for .txt, .md, and .csv files
+- Other files: Download option
+
+### Preview Modes
+- Inline Preview: Compact view within discussions and file lists
+- Modal Preview: Expandable view with fullscreen support
+- Download Option: Direct file download for all file types
+
+### UI/UX Features
+- Responsive sizing for all preview types
+- Proper centering for images in both inline and fullscreen modes
+- Height constraints to maintain usability
+- Dark mode support for all preview types
+- Smooth transitions between preview modes
+
+### Technical Details
+- Lazy loading for better performance
+- Text file content caching
+- TypeScript strict mode compliant
+- Accessible keyboard navigation
+- Error handling for unsupported file types
+
+## AI Integration
+
+The application leverages AI for enhanced project management:
+
+### Features
+- Project Generation: Create detailed project structures from descriptions
+- Specification Generation: Automatically generate project specifications
+- Smart Analysis: AI-powered insights for project planning
+- Context-Aware Suggestions: Intelligent recommendations based on project context
+
+### Usage
+1. Provide a project description
+2. Configure generation options (number of specs, detail level)
+3. Review and customize generated content
+4. Fine-tune specifications as needed
+
+### Technical Notes
+- Requires valid GEMINI_API_KEY
+- Implements rate limiting and error handling
+- Supports customization of generation parameters
+- Maintains data consistency with manual edits

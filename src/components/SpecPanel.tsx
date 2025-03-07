@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { Button, Tabs, Spinner, Badge, Textarea, Avatar, Modal } from 'flowbite-react';
+import { Button, Spinner, Badge, Textarea, Avatar } from 'flowbite-react';
 import { 
   XMarkIcon, 
   TagIcon, 
@@ -13,25 +13,22 @@ import {
   PaperAirplaneIcon,
   PencilIcon,
   TrashIcon,
-  ExclamationCircleIcon,
-  ExclamationTriangleIcon,
-  ArrowUpTrayIcon
+  ArrowUpTrayIcon,
+  PhotoIcon,
+  DocumentIcon,
+  EyeIcon
 } from '@heroicons/react/24/outline';
-import { IProjectSpec, ISpecComment, IProjectFile } from '@/types/api-types';
+import { IProjectSpec, IProjectFile, DiscussionItem } from '@/types/api-types';
 import { useToast } from './ToastContainer';
 import { mapApiErrorToToast, ToastType, createToast } from '@/lib/toasts';
 import { commentsApi } from '@/lib/api/index';
 import { specsApi, filesApi } from '@/lib/api';
 import { usersApi } from '@/lib/api/users';
-import { UserData } from '@/app/api/users/route';
 import { useAuth } from '@clerk/nextjs';
 import { formatDistanceToNow, format, isAfter, subDays } from 'date-fns';
-import FileList from './FileList';
 import { useRouter } from 'next/navigation';
-
-interface CommentWithUser extends ISpecComment {
-  user?: UserData;
-}
+import { ConfirmationModal } from '@/components';
+import FilePreview from './FilePreview';
 
 interface SpecPanelProps {
   readonly spec: IProjectSpec;
@@ -40,6 +37,7 @@ interface SpecPanelProps {
   readonly onClose: () => void;
   readonly onSpecUpdate?: (specId: string) => void;
   readonly onSpecDelete?: (specId: string) => void;
+  readonly isViewer?: boolean;
 }
 
 export default function SpecPanel({ 
@@ -48,9 +46,10 @@ export default function SpecPanel({
   show, 
   onClose,
   onSpecUpdate,
-  onSpecDelete 
+  onSpecDelete,
+  isViewer = false 
 }: SpecPanelProps) {
-  const [comments, setComments] = useState<CommentWithUser[]>([]);
+  const [discussionItems, setDiscussionItems] = useState<DiscussionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [newComment, setNewComment] = useState('');
@@ -58,57 +57,66 @@ export default function SpecPanel({
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editedContent, setEditedContent] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [selectedComment, setSelectedComment] = useState<CommentWithUser | null>(null);
+  const [selectedItem, setSelectedItem] = useState<DiscussionItem | null>(null);
   const [showSpecDeleteModal, setShowSpecDeleteModal] = useState(false);
+  const [textFileContents, setTextFileContents] = useState<Record<string, string>>({});
   const { userId } = useAuth();
   const { showToast } = useToast();
-  const [files, setFiles] = useState<IProjectFile[]>([]);
-  const [loadingFiles, setLoadingFiles] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const [selectedFile, setSelectedFile] = useState<IProjectFile | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
     if (show) {
-      fetchSpecDetails();
-      fetchFiles();
+      fetchDiscussionItems();
+      // Set up polling for new items every 10 seconds
+      const interval = setInterval(fetchDiscussionItems, 10000);
+      return () => clearInterval(interval);
     }
   }, [show, spec._id]);
 
-  const fetchSpecDetails = async () => {
+  const fetchDiscussionItems = async () => {
     try {
       setLoading(true);
-      const commentsData = await commentsApi.getComments(spec._id);
-      
+      const [commentsData, filesData] = await Promise.all([
+        commentsApi.getAll(spec._id),
+        filesApi.getAll(projectId, spec._id)
+      ]);
+
       // Get unique user IDs from comments
       const userIds = [...new Set(commentsData.map(comment => comment.userId))];
-      
-      // Fetch user data for all users at once
       const users = await usersApi.getUsers(userIds);
-      
-      // Map users to comments
-      const commentsWithUsers = commentsData.map(comment => ({
-        ...comment,
+
+      // Convert comments to discussion items
+      const commentItems: DiscussionItem[] = commentsData.map(comment => ({
+        type: 'comment',
+        _id: comment._id,
+        createdAt: comment.createdAt,
+        content: comment.content,
+        userId: comment.userId,
         user: users.find(user => user.id === comment.userId)
       }));
-      
-      setComments(commentsWithUsers);
+
+      // Convert files to discussion items
+      const fileItems: DiscussionItem[] = filesData.map(file => ({
+        type: 'file',
+        _id: file._id,
+        createdAt: file.uploadedAt,
+        file: file
+      }));
+
+      // Combine and sort all items by date (newest first)
+      const allItems = [...commentItems, ...fileItems].sort((a, b) => 
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+
+      setDiscussionItems(allItems);
     } catch (error: any) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchFiles = async () => {
-    try {
-      setLoadingFiles(true);
-      const filesData = await filesApi.getFiles(projectId, spec._id);
-      setFiles(filesData);
-    } catch (error: any) {
-      showToast(mapApiErrorToToast(error));
-    } finally {
-      setLoadingFiles(false);
     }
   };
 
@@ -151,33 +159,38 @@ export default function SpecPanel({
 
     try {
       setIsSubmitting(true);
-      const comment = await commentsApi.addComment(spec._id, newComment.trim());
+      const comment = await commentsApi.create(spec._id, newComment.trim());
       
       if (!comment) {
         throw new Error('Failed to add comment');
       }
 
-      // Fetch user data for the new comment
       const userData = await usersApi.getUser(comment.userId);
-      const commentWithUser = { ...comment, user: userData };
+      const newItem: DiscussionItem = {
+        type: 'comment',
+        _id: comment._id,
+        createdAt: comment.createdAt,
+        content: comment.content,
+        userId: comment.userId,
+        user: userData
+      };
 
-      setComments(prev => [commentWithUser, ...prev]);
+      setDiscussionItems(prev => [newItem, ...prev]);
       setNewComment('');
       showToast(createToast(ToastType.SUCCESS, 'Comment added successfully'));
     } catch (error: any) {
       showToast(mapApiErrorToToast(error));
-      console.error('Error adding comment:', error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleEditComment = async (commentId: string) => {
-    const comment = comments.find(c => c._id === commentId);
+    const comment = discussionItems.find(c => c._id === commentId);
     if (!comment) return;
     
     setEditingCommentId(commentId);
-    setEditedContent(comment.content);
+    setEditedContent(comment.content ?? '');
   };
 
   const handleSaveEdit = async (commentId: string) => {
@@ -185,16 +198,16 @@ export default function SpecPanel({
 
     try {
       setIsSubmitting(true);
-      const updatedComment = await commentsApi.updateComment(spec._id, commentId, editedContent.trim());
+      const updatedComment = await commentsApi.update(spec._id, commentId, editedContent.trim());
       
       if (!updatedComment) {
         throw new Error('Failed to update comment');
       }
 
-      setComments(prev => prev.map(comment => 
-        comment._id === commentId 
-          ? { ...comment, content: editedContent }
-          : comment
+      setDiscussionItems(prev => prev.map(item => 
+        item._id === commentId 
+          ? { ...item, content: editedContent }
+          : item
       ));
       setEditingCommentId(null);
       setEditedContent('');
@@ -207,27 +220,26 @@ export default function SpecPanel({
     }
   };
 
-  const handleDeleteComment = async () => {
-    if (!selectedComment) return;
+  const handleDeleteItem = async () => {
+    if (!selectedItem) return;
 
     try {
       setIsSubmitting(true);
-      await commentsApi.deleteComment(spec._id, selectedComment._id);
-      setComments(prev => prev.filter(comment => comment._id !== selectedComment._id));
+      if (selectedItem.type === 'comment') {
+        await commentsApi.delete(spec._id, selectedItem._id);
+      } else {
+        await filesApi.delete(projectId, selectedItem._id);
+      }
+      
+      setDiscussionItems(prev => prev.filter(item => item._id !== selectedItem._id));
       setShowDeleteModal(false);
-      setSelectedComment(null);
-      showToast(createToast(ToastType.SUCCESS, 'Comment deleted successfully'));
+      setSelectedItem(null);
+      showToast(createToast(ToastType.SUCCESS, `${selectedItem.type === 'comment' ? 'Comment' : 'File'} deleted successfully`));
     } catch (error: any) {
       showToast(mapApiErrorToToast(error));
-      console.error('Error deleting comment:', error);
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const openDeleteModal = (comment: CommentWithUser) => {
-    setSelectedComment(comment);
-    setShowDeleteModal(true);
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -236,8 +248,16 @@ export default function SpecPanel({
 
     try {
       setIsUploading(true);
-      const uploadedFile = await filesApi.uploadFile(projectId, file, spec._id);
-      setFiles(prev => [uploadedFile, ...prev]);
+      const uploadedFile = await filesApi.upload(projectId, file, spec._id);
+      
+      const newItem: DiscussionItem = {
+        type: 'file',
+        _id: uploadedFile._id,
+        createdAt: uploadedFile.uploadedAt,
+        file: uploadedFile
+      };
+
+      setDiscussionItems(prev => [newItem, ...prev]);
       showToast(createToast(ToastType.SUCCESS, 'File uploaded successfully'));
     } catch (error: any) {
       showToast(mapApiErrorToToast(error));
@@ -246,16 +266,6 @@ export default function SpecPanel({
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
-    }
-  };
-
-  const handleDeleteFile = async (fileId: string) => {
-    try {
-      await filesApi.deleteFile(projectId, fileId);
-      setFiles(prev => prev.filter(file => file._id !== fileId));
-      showToast(createToast(ToastType.SUCCESS, 'File deleted successfully'));
-    } catch (error: any) {
-      showToast(mapApiErrorToToast(error));
     }
   };
 
@@ -271,7 +281,7 @@ export default function SpecPanel({
   const handleDeleteSpec = async () => {
     try {
       setIsSubmitting(true);
-      await specsApi.deleteSpec(projectId, spec._id);
+      await specsApi.delete(projectId, spec._id);
       showToast(createToast(ToastType.SUCCESS, 'Specification deleted successfully'));
       if (onSpecDelete) {
         onSpecDelete(spec._id);
@@ -285,7 +295,184 @@ export default function SpecPanel({
     }
   };
 
+  const loadTextFileContent = async (fileUrl: string, fileId: string) => {
+    try {
+      const response = await fetch(fileUrl);
+      const text = await response.text();
+      setTextFileContents(prev => ({
+        ...prev,
+        [fileId]: text
+      }));
+    } catch (error) {
+      console.error('Error loading text file:', error);
+    }
+  };
+
+  useEffect(() => {
+    // Load text content for text files when discussion items change
+    discussionItems.forEach(item => {
+      if (item.type === 'file' && 
+          item.file && 
+          (item.file.fileType === 'text/plain' || 
+           item.file.fileType === 'text/markdown' ||
+           item.file.fileType === 'text/csv') &&
+          !textFileContents[item.file._id]) {
+        loadTextFileContent(item.file.fileUrl, item.file._id);
+      }
+    });
+  }, [discussionItems]);
+
   if (!show) return null;
+
+  const renderDiscussionItem = (item: DiscussionItem) => {
+    if (item.type === 'comment') {
+      return (
+        <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
+          <div className="flex justify-between items-start mb-3">
+            <div className="flex items-center space-x-3">
+              <Avatar
+                img={item.user?.imageUrl}
+                alt={item.user?.fullName ?? 'User'}
+                rounded
+                size="sm"
+              />
+              <span className="text-base font-medium text-gray-900 dark:text-white">
+                {item.user?.fullName ?? 'Anonymous User'}
+              </span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-gray-500">
+                {formatCommentDate(item.createdAt)}
+              </span>
+              {userId === item.userId && !isViewer && (
+                <div className="flex items-center space-x-2 ml-2">
+                  <Button
+                    color="gray"
+                    size="xs"
+                    onClick={() => handleEditComment(item._id)}
+                    disabled={isSubmitting}
+                  >
+                    <PencilIcon className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    color="gray"
+                    size="xs"
+                    onClick={() => {
+                      setSelectedItem(item);
+                      setShowDeleteModal(true);
+                    }}
+                    disabled={isSubmitting}
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+          {editingCommentId === item._id ? (
+            <div className="mt-2">
+              <Textarea
+                value={editedContent}
+                onChange={(e) => setEditedContent(e.target.value)}
+                className="block w-full"
+                rows={3}
+              />
+              <div className="flex justify-end space-x-2 mt-2">
+                <Button
+                  color="gray"
+                  size="sm"
+                  onClick={() => {
+                    setEditingCommentId(null);
+                    setEditedContent('');
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  color="blue"
+                  size="sm"
+                  onClick={() => handleSaveEdit(item._id)}
+                  disabled={isSubmitting || !editedContent.trim()}
+                >
+                  {isSubmitting ? (
+                    <Spinner size="sm" className="mr-2" />
+                  ) : (
+                    'Save'
+                  )}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-base text-gray-600 dark:text-gray-300 leading-relaxed break-words">
+              {item.content}
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    // File item
+    if (item.type === 'file' && item.file) {
+      return (
+        <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
+          <div className="flex flex-col space-y-3">
+            <div className="flex justify-between items-start">
+              <div className="flex items-center space-x-3">
+                {item.file.fileType?.startsWith('image/') ? (
+                  <PhotoIcon className="h-5 w-5 text-blue-500" />
+                ) : (
+                  <DocumentIcon className="h-5 w-5 text-gray-500" />
+                )}
+                <a 
+                  href={item.file.fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                >
+                  {item.file.fileName}
+                </a>
+              </div>
+              <div className="flex items-center space-x-2">
+                <span className="text-sm text-gray-500">
+                  {formatCommentDate(item.createdAt)}
+                </span>
+                <Button
+                  color="gray"
+                  size="xs"
+                  onClick={() => {
+                    setSelectedFile(item.file as IProjectFile);
+                    setShowPreview(true);
+                  }}
+                >
+                  <EyeIcon className="h-4 w-4" />
+                </Button>
+                {!isViewer && (
+                  <Button
+                    color="gray"
+                    size="xs"
+                    onClick={() => {
+                      setSelectedItem(item);
+                      setShowDeleteModal(true);
+                    }}
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+            
+            {/* Inline Preview */}
+            <FilePreview
+              file={item.file}
+              className="mt-2"
+            />
+          </div>
+        </div>
+      );
+    }
+
+    return null;
+  };
 
   return (
     <>
@@ -315,45 +502,55 @@ export default function SpecPanel({
         >
           {/* Header */}
           <div className="flex items-center justify-between px-8 py-6 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-            <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">
-              {spec.name}
-            </h2>
-            <div className="flex items-center space-x-3">
-              <Button
-                color="gray"
-                size="sm"
-                onClick={handleEditSpec}
-                className="px-3"
-              >
-                <PencilIcon className="h-5 w-5" />
-              </Button>
-              <Button
-                color="failure"
-                size="sm"
-                onClick={() => setShowSpecDeleteModal(true)}
-                className="px-3"
-              >
-                <TrashIcon className="h-5 w-5" />
-              </Button>
+            <div className="flex items-center space-x-4">
+              <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">
+                {spec.name}
+              </h2>
+              {!isViewer && (
+                <div className="flex items-center space-x-2">
+                  <Button
+                    color="gray"
+                    size="sm"
+                    onClick={handleEditSpec}
+                    className="px-2"
+                    title="Edit specification"
+                  >
+                    <PencilIcon className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    color="gray"
+                    size="sm"
+                    onClick={() => setShowSpecDeleteModal(true)}
+                    className="px-2"
+                    title="Delete specification"
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
+            <div className="flex items-center space-x-2">
               <Button
                 color="gray"
                 size="sm"
                 onClick={() => setIsFullScreen(!isFullScreen)}
-                className="px-3"
+                className="px-2"
+                title={isFullScreen ? "Exit full screen" : "Full screen"}
               >
                 {isFullScreen ? (
-                  <ArrowsPointingInIcon className="h-5 w-5" />
+                  <ArrowsPointingInIcon className="h-4 w-4" />
                 ) : (
-                  <ArrowsPointingOutIcon className="h-5 w-5" />
+                  <ArrowsPointingOutIcon className="h-4 w-4" />
                 )}
               </Button>
               <Button
                 color="gray"
                 size="sm"
                 onClick={onClose}
-                className="px-3"
+                className="px-2"
+                title="Close panel"
               >
-                <XMarkIcon className="h-5 w-5" />
+                <XMarkIcon className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -386,7 +583,7 @@ export default function SpecPanel({
               <div className="flex items-center space-x-4 py-3">
                 <CalendarIcon className="h-6 w-6 text-gray-400" />
                 <span className="text-sm text-gray-600 dark:text-gray-300">
-                  {formatDate(spec.dueDate)}
+                  {spec.dueDate ? formatDate(spec.dueDate) : 'No due date'}
                 </span>
               </div>
 
@@ -399,47 +596,56 @@ export default function SpecPanel({
               </div>
             </div>
 
-            {/* Tabs Content */}
-            <div className="px-8 py-6">
-              <Tabs>
-                <Tabs.Item active title="Details">
-                  <div className="space-y-8">
-                    <div>
-                      <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Description</h3>
-                      <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-                        {spec.description}
-                      </div>
-                    </div>
-                    {spec.insights && (
-                      <div>
-                        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Insights</h3>
-                        <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-                          {spec.insights}
-                        </div>
-                      </div>
-                    )}
+            {/* Spec Details */}
+            <div className="px-8 py-6 border-b dark:border-gray-700">
+              <div className="space-y-8">
+                <div>
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Description</h3>
+                  <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
+                    {spec.description}
                   </div>
-                </Tabs.Item>
+                </div>
+                {spec.insights && (
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Insights</h3>
+                    <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
+                      {spec.insights}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
 
-                <Tabs.Item title="Comments">
-                  {/* New Comment Input */}
-                  <div className="mb-6">
-                    <div className="flex space-x-3">
-                      <div className="flex-1">
-                        <Textarea
-                          value={newComment}
-                          onChange={(e) => setNewComment(e.target.value)}
-                          placeholder="Write a comment..."
-                          rows={3}
-                          className="block w-full"
-                        />
-                      </div>
+            {/* Discussion Board */}
+            <div className="px-8 py-6 relative">
+              {loading && (
+                <div className="absolute top-6 right-8 z-10">
+                  <Spinner size="xs" />
+                </div>
+              )}
+              <div className="space-y-6">
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Discussion</h3>
+                
+                {/* Input Area - Moved to top */}
+                <div className="pb-6 border-b dark:border-gray-700">
+                  <div className="flex space-x-3">
+                    <div className="flex-1 relative">
+                      <Textarea
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                        placeholder="Write a comment..."
+                        rows={3}
+                        className="block w-full"
+                        disabled={isViewer}
+                      />
+                    </div>
+                    <div className="flex flex-col space-y-2">
                       <Button
                         color="blue"
                         size="sm"
                         onClick={handleSubmitComment}
-                        disabled={isSubmitting || !newComment.trim()}
-                        className="self-end px-4"
+                        disabled={isSubmitting || !newComment.trim() || isViewer}
+                        className="px-4"
                       >
                         {isSubmitting ? (
                           <Spinner size="sm" className="mr-2" />
@@ -447,262 +653,97 @@ export default function SpecPanel({
                           <PaperAirplaneIcon className="h-5 w-5" />
                         )}
                       </Button>
+                      {!isViewer && (
+                        <div>
+                          <input
+                            type="file"
+                            ref={fileInputRef}
+                            onChange={handleFileUpload}
+                            className="hidden"
+                            accept={[
+                              'image/*',
+                              '.pdf',
+                              '.doc',
+                              '.docx',
+                              '.xls',
+                              '.xlsx',
+                              '.txt',
+                              '.csv',
+                              '.md',
+                              '.zip',
+                              '.rar',
+                              '.7z'
+                            ].join(',')}
+                          />
+                          <Button
+                            color="gray"
+                            size="sm"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={isUploading}
+                            className="px-4"
+                          >
+                            {isUploading ? (
+                              <Spinner size="sm" className="mr-2" />
+                            ) : (
+                              <ArrowUpTrayIcon className="h-5 w-5" />
+                            )}
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </div>
+                </div>
 
-                  {/* Comments List */}
-                  {(() => {
-                    if (loading) {
-                      return (
-                        <div className="flex justify-center py-8">
-                          <Spinner size="lg" />
-                        </div>
-                      );
-                    }
-                    
-                    if (comments.length > 0) {
-                      return (
-                        <div className="space-y-6">
-                          {comments.map((comment) => (
-                            <div 
-                              key={comment._id} 
-                              className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
-                            >
-                              <div className="flex justify-between items-start mb-3">
-                                <div className="flex items-center space-x-3">
-                                  <Avatar
-                                    img={comment.user?.imageUrl}
-                                    alt={comment.user?.fullName ?? 'User'}
-                                    rounded
-                                    size="sm"
-                                  />
-                                  <span className="text-base font-medium text-gray-900 dark:text-white">
-                                    {comment.user?.fullName ?? 'Anonymous User'}
-                                  </span>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                  <span className="text-sm text-gray-500">
-                                    {formatCommentDate(comment.createdAt)}
-                                  </span>
-                                  {userId === comment.userId && (
-                                    <div className="flex items-center space-x-1">
-                                      <Button
-                                        color="gray"
-                                        size="xs"
-                                        onClick={() => handleEditComment(comment._id)}
-                                        disabled={isSubmitting}
-                                      >
-                                        <PencilIcon className="h-4 w-4" />
-                                      </Button>
-                                      <Button
-                                        color="gray"
-                                        size="xs"
-                                        onClick={() => openDeleteModal(comment)}
-                                        disabled={isSubmitting}
-                                      >
-                                        <TrashIcon className="h-4 w-4" />
-                                      </Button>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                              {(() => {
-                                if (editingCommentId === comment._id) {
-                                  return (
-                                    <div className="space-y-2">
-                                      <Textarea
-                                        value={editedContent}
-                                        onChange={(e) => setEditedContent(e.target.value)}
-                                        rows={3}
-                                        className="block w-full"
-                                      />
-                                      <div className="flex justify-end space-x-2">
-                                        <Button
-                                          color="gray"
-                                          size="sm"
-                                          onClick={() => {
-                                            setEditingCommentId(null);
-                                            setEditedContent('');
-                                          }}
-                                          disabled={isSubmitting}
-                                        >
-                                          Cancel
-                                        </Button>
-                                        <Button
-                                          color="blue"
-                                          size="sm"
-                                          onClick={() => handleSaveEdit(comment._id)}
-                                          disabled={isSubmitting || !editedContent.trim()}
-                                        >
-                                          {isSubmitting ? (
-                                            <Spinner size="sm" className="mr-2" />
-                                          ) : (
-                                            'Save'
-                                          )}
-                                        </Button>
-                                      </div>
-                                    </div>
-                                  );
-                                } else {
-                                  return (
-                                    <p className="text-base text-gray-600 dark:text-gray-300 leading-relaxed break-words">
-                                      {comment.content}
-                                    </p>
-                                  );
-                                }
-                              })()}
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    } else {
-                      return (
-                        <div className="flex justify-center items-center py-8">
-                          <p className="text-base text-gray-500 dark:text-gray-400">
-                            No comments yet. Be the first to comment!
-                          </p>
-                        </div>
-                      );
-                    }
-                  })()}
-                </Tabs.Item>
-
-                <Tabs.Item title="Files">
-                  <div className="space-y-6">
-                    {/* File Upload */}
-                    <div className="flex items-center justify-between">
-                      <input
-                        type="file"
-                        ref={fileInputRef}
-                        onChange={handleFileUpload}
-                        className="hidden"
-                        accept={[
-                          'image/*',
-                          '.pdf',
-                          '.doc',
-                          '.docx',
-                          '.xls',
-                          '.xlsx',
-                          '.txt',
-                          '.csv',
-                          '.md',
-                          '.zip',
-                          '.rar',
-                          '.7z'
-                        ].join(',')}
-                      />
-                      <Button
-                        color="blue"
-                        size="sm"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={isUploading}
-                      >
-                        {isUploading ? (
-                          <>
-                            <Spinner size="sm" className="mr-2" />
-                            Uploading...
-                          </>
-                        ) : (
-                          <>
-                            <ArrowUpTrayIcon className="h-4 w-4 mr-2" />
-                            Upload File
-                          </>
-                        )}
-                      </Button>
+                {/* Discussion Items */}
+                <div className="space-y-4 mt-6">
+                  {discussionItems.map(item => (
+                    <div key={item._id}>
+                      {renderDiscussionItem(item)}
                     </div>
-
-                    {/* Files List */}
-                    <FileList
-                      files={files}
-                      onDelete={handleDeleteFile}
-                      canDelete={true}
-                      isLoading={loadingFiles}
-                    />
-                  </div>
-                </Tabs.Item>
-              </Tabs>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Delete Comment Modal */}
-      <Modal show={showDeleteModal} onClose={() => setShowDeleteModal(false)} size="md">
-        <Modal.Header>Confirm Deletion</Modal.Header>
-        <Modal.Body>
-          <div className="text-center">
-            <ExclamationCircleIcon className="h-16 w-16 text-red-500 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-              Are you sure you want to delete this comment?
-            </h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              This action cannot be undone. The comment will be permanently removed.
-            </p>
-          </div>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button color="red" onClick={handleDeleteComment} disabled={isSubmitting}>
-            {isSubmitting ? (
-              <Spinner size="sm" className="mr-2" />
-            ) : (
-              <TrashIcon className="h-5 w-5 mr-2" />
-            )}
-            Delete
-          </Button>
-          <Button color="gray" onClick={() => setShowDeleteModal(false)}>
-            Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      {/* Delete Confirmation Modal */}
+      <ConfirmationModal
+        show={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setSelectedItem(null);
+        }}
+        onConfirm={handleDeleteItem}
+        title={`Delete ${selectedItem?.type === 'comment' ? 'Comment' : 'File'}`}
+        message={`Are you sure you want to delete this ${selectedItem?.type}?`}
+        submessage="This action cannot be undone."
+        isLoading={isSubmitting}
+      />
 
       {/* Delete Specification Modal */}
-      <Modal
+      <ConfirmationModal
         show={showSpecDeleteModal}
         onClose={() => setShowSpecDeleteModal(false)}
-        popup
-        size="md"
-      >
-        <Modal.Header className="px-6 pt-6 pb-0 border-none">
-          <div className="flex items-center">
-            <ExclamationTriangleIcon className="h-6 w-6 text-red-600 mr-2" />
-            <span className="text-xl font-semibold text-gray-900 dark:text-white">Delete Specification</span>
-          </div>
-        </Modal.Header>
-        <Modal.Body className="px-6 py-4">
-          <div className="space-y-4">
-            <p className="text-base text-gray-600 dark:text-gray-300">
-              Are you sure you want to delete <span className="font-semibold text-gray-900 dark:text-white">{spec.name}</span>?
-            </p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              This action cannot be undone. All associated files and comments will also be deleted.
-            </p>
-          </div>
-        </Modal.Body>
-        <Modal.Footer className="px-6 pb-6 pt-0 border-none">
-          <div className="flex justify-end gap-3">
-            <Button
-              color="gray"
-              onClick={() => setShowSpecDeleteModal(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              color="failure"
-              onClick={handleDeleteSpec}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <>
-                  <Spinner size="sm" className="mr-2" />
-                  Deleting...
-                </>
-              ) : (
-                'Delete'
-              )}
-            </Button>
-          </div>
-        </Modal.Footer>
-      </Modal>
+        onConfirm={handleDeleteSpec}
+        title="Delete Specification"
+        message={`Are you sure you want to delete "${spec.name}"?`}
+        submessage="This action cannot be undone. All associated files and comments will also be deleted."
+        isLoading={isSubmitting}
+      />
+
+      {/* File Preview Modal */}
+      {selectedFile && showPreview && (
+        <FilePreview
+          file={selectedFile}
+          showPreview={true}
+          onClose={() => {
+            setSelectedFile(null);
+            setShowPreview(false);
+          }}
+        />
+      )}
     </>
   );
 }

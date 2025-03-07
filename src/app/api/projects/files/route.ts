@@ -3,10 +3,9 @@ import { auth } from '@clerk/nextjs/server';
 import dbConnect from '@/lib/db';
 import { ProjectFile } from '@/lib/models';
 import { 
-  hasPermission, 
   Permission, 
   getPermissionError,
-  getUserProjectRole
+  getAllProjectPermissions
 } from '@/lib/permissions';
 import { isValidObjectId } from 'mongoose';
 import { writeFile, mkdir, unlink } from 'fs/promises';
@@ -85,10 +84,10 @@ export async function GET(req: NextRequest) {
     // Connect to database
     await dbConnect();
     
-    // Check if user has VIEW_PROJECT permission
-    const canView = await hasPermission(projectId, userId, Permission.VIEW_PROJECT);
+    // Get all permissions at once
+    const { permissions, role, hasAccess } = await getAllProjectPermissions(projectId, userId);
     
-    if (!canView) {
+    if (!hasAccess || !permissions.view_project) {
       return NextResponse.json(
         { error: getPermissionError(Permission.VIEW_PROJECT) },
         { status: 403 }
@@ -119,15 +118,12 @@ export async function GET(req: NextRequest) {
     // Get all files for the project
     const files = await ProjectFile.find({ projectId }).sort({ updatedAt: -1 });
     
-    // Get user role to include in response
-    const userRole = await getUserProjectRole(projectId, userId);
-    
     return NextResponse.json({ 
       files,
-      userRole,
+      role,
       permissions: {
-        canUpload: await hasPermission(projectId, userId, Permission.UPLOAD_FILE),
-        canDelete: await hasPermission(projectId, userId, Permission.DELETE_FILE)
+        canUpload: permissions.upload_file,
+        canDelete: permissions.delete_file
       }
     }, { status: 200 });
   } catch (error) {
@@ -160,8 +156,9 @@ export async function POST(req: NextRequest) {
     
     // Connect to database and check permissions
     await dbConnect();
-    const canUpload = await hasPermission(projectId, userId, Permission.UPLOAD_FILE);
-    if (!canUpload) {
+    const { permissions } = await getAllProjectPermissions(projectId, userId);
+    
+    if (!permissions.upload_file) {
       return NextResponse.json({ error: getPermissionError(Permission.UPLOAD_FILE) }, { status: 403 });
     }
 
@@ -245,7 +242,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     console.error('Error uploading file:', error);
-    return NextResponse.json({ error: 'Failed to upload file' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Failed to upload file' },
+      { status: 500 }
+    );
   }
 }
 
@@ -294,9 +294,11 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    // Get all permissions at once
+    const { permissions } = await getAllProjectPermissions(projectId, userId);
+    
     // Check if user has DELETE_FILE permission or is the file owner
-    const canDelete = await hasPermission(projectId, userId, Permission.DELETE_FILE) || 
-                     file.uploadedBy === userId;
+    const canDelete = permissions.delete_file || file.uploadedBy === userId;
     
     if (!canDelete) {
       return NextResponse.json(
