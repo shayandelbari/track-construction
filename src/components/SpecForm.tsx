@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Button, Label, TextInput, Textarea, Select } from 'flowbite-react';
-import { XMarkIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { PlusIcon } from '@heroicons/react/24/outline';
 import { specsApi } from '@/lib/api';
 import { IProjectSpec } from '@/types/api-types';
 
@@ -96,30 +96,15 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
 
       <div className="relative">
         <Label htmlFor="tag" value="Tag" />
-        <div className="flex gap-2">
-          <TextInput
-            id="tag"
-            name="tag"
-            value={tagInput}
-            onChange={handleTagInputChange}
-            onFocus={() => setShowTagSuggestions(true)}
-            placeholder="Enter or select a tag"
-            required
-          />
-          <Button
-            color="gray"
-            size="sm"
-            onClick={() => {
-              if (tagInput && !existingTags.includes(tagInput)) {
-                setExistingTags(prev => [...prev, tagInput]);
-                handleTagSelect(tagInput);
-              }
-            }}
-            type="button"
-          >
-            <PlusIcon className="h-4 w-4" />
-          </Button>
-        </div>
+        <TextInput
+          id="tag"
+          name="tag"
+          value={tagInput}
+          onChange={handleTagInputChange}
+          onFocus={() => setShowTagSuggestions(true)}
+          placeholder="Enter or select a tag"
+          required
+        />
         {showTagSuggestions && filteredTags.length > 0 && (
           <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg">
             <ul className="py-1">

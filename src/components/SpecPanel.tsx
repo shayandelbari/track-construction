@@ -37,6 +37,7 @@ interface SpecPanelProps {
   readonly onClose: () => void;
   readonly onSpecUpdate?: (specId: string) => void;
   readonly onSpecDelete?: (specId: string) => void;
+  readonly isViewer?: boolean;
 }
 
 export default function SpecPanel({ 
@@ -45,7 +46,8 @@ export default function SpecPanel({
   show, 
   onClose,
   onSpecUpdate,
-  onSpecDelete 
+  onSpecDelete,
+  isViewer = false 
 }: SpecPanelProps) {
   const [discussionItems, setDiscussionItems] = useState<DiscussionItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -342,7 +344,7 @@ export default function SpecPanel({
               <span className="text-sm text-gray-500">
                 {formatCommentDate(item.createdAt)}
               </span>
-              {userId === item.userId && (
+              {userId === item.userId && !isViewer && (
                 <div className="flex items-center space-x-2 ml-2">
                   <Button
                     color="gray"
@@ -444,16 +446,18 @@ export default function SpecPanel({
                 >
                   <EyeIcon className="h-4 w-4" />
                 </Button>
-                <Button
-                  color="gray"
-                  size="xs"
-                  onClick={() => {
-                    setSelectedItem(item);
-                    setShowDeleteModal(true);
-                  }}
-                >
-                  <TrashIcon className="h-4 w-4" />
-                </Button>
+                {!isViewer && (
+                  <Button
+                    color="gray"
+                    size="xs"
+                    onClick={() => {
+                      setSelectedItem(item);
+                      setShowDeleteModal(true);
+                    }}
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                  </Button>
+                )}
               </div>
             </div>
             
@@ -496,26 +500,28 @@ export default function SpecPanel({
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">
                 {spec.name}
               </h2>
-              <div className="flex items-center space-x-2">
-                <Button
-                  color="gray"
-                  size="sm"
-                  onClick={handleEditSpec}
-                  className="px-2"
-                  title="Edit specification"
-                >
-                  <PencilIcon className="h-4 w-4" />
-                </Button>
-                <Button
-                  color="gray"
-                  size="sm"
-                  onClick={() => setShowSpecDeleteModal(true)}
-                  className="px-2"
-                  title="Delete specification"
-                >
-                  <TrashIcon className="h-4 w-4" />
-                </Button>
-              </div>
+              {!isViewer && (
+                <div className="flex items-center space-x-2">
+                  <Button
+                    color="gray"
+                    size="sm"
+                    onClick={handleEditSpec}
+                    className="px-2"
+                    title="Edit specification"
+                  >
+                    <PencilIcon className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    color="gray"
+                    size="sm"
+                    onClick={() => setShowSpecDeleteModal(true)}
+                    className="px-2"
+                    title="Delete specification"
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
             </div>
             <div className="flex items-center space-x-2">
               <Button
@@ -594,7 +600,7 @@ export default function SpecPanel({
                   </div>
                 </div>
                 {spec.insights && (
-                  <div>
+                  <div className="space-y-4">
                     <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Insights</h3>
                     <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
                       {spec.insights}
@@ -624,6 +630,7 @@ export default function SpecPanel({
                         placeholder="Write a comment..."
                         rows={3}
                         className="block w-full"
+                        disabled={isViewer}
                       />
                     </div>
                     <div className="flex flex-col space-y-2">
@@ -631,7 +638,7 @@ export default function SpecPanel({
                         color="blue"
                         size="sm"
                         onClick={handleSubmitComment}
-                        disabled={isSubmitting || !newComment.trim()}
+                        disabled={isSubmitting || !newComment.trim() || isViewer}
                         className="px-4"
                       >
                         {isSubmitting ? (
@@ -640,41 +647,43 @@ export default function SpecPanel({
                           <PaperAirplaneIcon className="h-5 w-5" />
                         )}
                       </Button>
-                      <div>
-                        <input
-                          type="file"
-                          ref={fileInputRef}
-                          onChange={handleFileUpload}
-                          className="hidden"
-                          accept={[
-                            'image/*',
-                            '.pdf',
-                            '.doc',
-                            '.docx',
-                            '.xls',
-                            '.xlsx',
-                            '.txt',
-                            '.csv',
-                            '.md',
-                            '.zip',
-                            '.rar',
-                            '.7z'
-                          ].join(',')}
-                        />
-                        <Button
-                          color="gray"
-                          size="sm"
-                          onClick={() => fileInputRef.current?.click()}
-                          disabled={isUploading}
-                          className="px-4"
-                        >
-                          {isUploading ? (
-                            <Spinner size="sm" className="mr-2" />
-                          ) : (
-                            <ArrowUpTrayIcon className="h-5 w-5" />
-                          )}
-                        </Button>
-                      </div>
+                      {!isViewer && (
+                        <div>
+                          <input
+                            type="file"
+                            ref={fileInputRef}
+                            onChange={handleFileUpload}
+                            className="hidden"
+                            accept={[
+                              'image/*',
+                              '.pdf',
+                              '.doc',
+                              '.docx',
+                              '.xls',
+                              '.xlsx',
+                              '.txt',
+                              '.csv',
+                              '.md',
+                              '.zip',
+                              '.rar',
+                              '.7z'
+                            ].join(',')}
+                          />
+                          <Button
+                            color="gray"
+                            size="sm"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={isUploading}
+                            className="px-4"
+                          >
+                            {isUploading ? (
+                              <Spinner size="sm" className="mr-2" />
+                            ) : (
+                              <ArrowUpTrayIcon className="h-5 w-5" />
+                            )}
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

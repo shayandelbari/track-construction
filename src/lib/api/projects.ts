@@ -1,5 +1,6 @@
 import ApiClient from './index';
 import { IProject } from '@/types/api-types';
+import { ProjectRole } from '@/lib/permissions';
 
 class ProjectsApi extends ApiClient {
   async create(name: string, summary: string, token?: string): Promise<IProject> {
@@ -49,6 +50,16 @@ class ProjectsApi extends ApiClient {
       params: { projectId: id },
       headers: this.getHeaders(token),
       errorMessage: 'Failed to delete project'
+    });
+  }
+
+  async share(projectId: string, targetUserId: string, role: ProjectRole, token?: string): Promise<void> {
+    return this.request({
+      method: 'POST',
+      url: '/api/projects/share',
+      data: { projectId, targetUserId, role },
+      headers: this.getHeaders(token),
+      errorMessage: 'Failed to share project'
     });
   }
 }

@@ -2,14 +2,14 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useUser, useAuth } from '@clerk/nextjs';
+import { useUser, useAuth, useClerk } from '@clerk/nextjs';
 import { 
   Button, 
   Spinner, 
   Badge,
-  Card,
-  Table,
-  Modal
+  Modal,
+  TextInput,
+  Dropdown
 } from 'flowbite-react';
 import { 
   PencilIcon, 
@@ -17,7 +17,10 @@ import {
   ExclamationCircleIcon,
   FolderIcon,
   PlusIcon,
-  ArrowUpTrayIcon
+  ArrowUpTrayIcon,
+  ChevronDownIcon,
+  MagnifyingGlassIcon,
+  UserPlusIcon,
 } from '@heroicons/react/24/outline';
 import { projectsApi, specsApi, filesApi, permissionsApi } from '@/lib/api';
 import { IProject, IProjectSpec, IProjectFile } from '@/types/api-types';
@@ -36,6 +39,7 @@ export default function ProjectPage() {
   const { isLoaded, isSignedIn, user } = useUser();
   const { getToken } = useAuth();
   const { showToast } = useToast();
+  const { client } = useClerk();
   
   const [project, setProject] = useState<IProject | null>(null);
   const [loading, setLoading] = useState(true);
@@ -50,6 +54,14 @@ export default function ProjectPage() {
   const [loadingFiles, setLoadingFiles] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedRole, setSelectedRole] = useState<ProjectRole>(ProjectRole.VIEWER);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showRoleSelector, setShowRoleSelector] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
 
   useEffect(() => {
     async function fetchProject() {
@@ -102,7 +114,7 @@ export default function ProjectPage() {
       setProject(data);
       
       // Fetch user's role for this project
-      const role = await permissionsApi.getRole(params.id as string, user?.id || '');
+      const role = await permissionsApi.getRole(params.id as string, user?.id ?? '');
       setUserRole(role as ProjectRole);
 
       // Fetch specs
@@ -259,6 +271,70 @@ export default function ProjectPage() {
     }
   };
 
+  const handleSearchUsers = async () => {
+    if (!searchQuery.trim()) return;
+    
+    try {
+      setIsSearching(true);
+      const response = await fetch(`/api/users/search?query=${encodeURIComponent(searchQuery)}`, {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to search users');
+      }
+      
+      const data = await response.json();
+      setSearchResults(data.users);
+    } catch (error) {
+      console.error('Error searching users:', error);
+      showToast(createToast(ToastType.ERROR, 'Failed to search users'));
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const handleUserSelect = (user: any) => {
+    setSelectedUser(user);
+    setShowRoleSelector(true);
+    setSearchQuery('');
+    setSearchResults([]);
+  };
+
+  const handleRoleSelect = (role: ProjectRole) => {
+    setSelectedRole(role);
+    setShowConfirmation(true);
+  };
+
+  const handleShareProject = async () => {
+    if (!selectedUser || !project) return;
+    
+    try {
+      setActionLoading(true);
+      const token = await getToken();
+      if (!token) {
+        throw new Error('Failed to get authentication token');
+      }
+      
+      await projectsApi.share(project._id.toString(), selectedUser.id, selectedRole, token);
+      showToast(createToast(ToastType.SUCCESS, 'Project shared successfully'));
+      setShowShareModal(false);
+      setSearchQuery('');
+      setSearchResults([]);
+      setSelectedUser(null);
+      setSelectedRole(ProjectRole.VIEWER);
+      setShowRoleSelector(false);
+      setShowConfirmation(false);
+    } catch (err: any) {
+      showToast(mapApiErrorToToast(err));
+      console.error('Error sharing project:', err);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   if (!isLoaded) {
     return (
       <div className="flex justify-center items-center h-screen">
@@ -312,7 +388,7 @@ export default function ProjectPage() {
                 <span>Created: {formatDate(project.createdAt)}</span>
                 <span>Updated: {formatDate(project.updatedAt)}</span>
                 <Badge color={getRoleBadgeColor(userRole)}>
-                  {userRole || 'Member'}
+                  {userRole ?? 'Member'}
                 </Badge>
               </div>
             </div>
@@ -334,13 +410,101 @@ export default function ProjectPage() {
           {userRole === ProjectRole.OWNER && (
             <>
               <Button color="blue" size="sm" onClick={() => setShowEditModal(true)}>
-                <PencilIcon className="h-4 w-4 mr-2" />
-                Edit Project
+                <PencilIcon className="h-4 w-4" />
               </Button>
               <Button color="red" size="sm" onClick={() => setShowDeleteModal(true)}>
-                <TrashIcon className="h-4 w-4 mr-2" />
-                Delete Project
+                <TrashIcon className="h-4 w-4" />
               </Button>
+              <div className="relative">
+                <div
+                  className="flex items-center px-4 py-2 text-sm text-white bg-purple-600 hover:bg-purple-700 rounded-lg cursor-pointer"
+                  onClick={() => setShowShareModal(!showShareModal)}
+                >
+                  <UserPlusIcon className="h-4 w-4 mr-1" />
+                  Share
+                  <ChevronDownIcon className={`h-4 w-4 ml-1 transition-transform ${showShareModal ? 'rotate-180' : ''}`} />
+                </div>
+                {showShareModal && (
+                  <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50">
+                    <div className="p-2">
+                      <div className="flex items-center gap-2 mb-2">
+                        <TextInput
+                          type="text"
+                          placeholder="Search users by name or email..."
+                          value={searchQuery}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setSearchQuery(value);
+                            if (value.trim()) {
+                              handleSearchUsers();
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleSearchUsers();
+                            }
+                          }}
+                          className="flex-1 bg-white dark:bg-gray-700"
+                          autoFocus
+                        />
+                        <Button
+                          color="blue"
+                          size="sm"
+                          onClick={handleSearchUsers}
+                          disabled={isSearching || !searchQuery.trim()}
+                        >
+                          {isSearching ? (
+                            <Spinner size="sm" />
+                          ) : (
+                            <MagnifyingGlassIcon className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </div>
+                      <div className="max-h-64 overflow-y-auto">
+                        {searchResults.length === 0 ? (
+                          <div className="text-center py-4 text-gray-500 dark:text-gray-400">
+                            {isSearching ? (
+                              <div className="flex items-center justify-center gap-2">
+                                <Spinner size="sm" />
+                                Searching...
+                              </div>
+                            ) : (
+                              'No users found. Try searching by name or email.'
+                            )}
+                          </div>
+                        ) : (
+                          <div className="divide-y divide-gray-200 dark:divide-gray-700">
+                            {searchResults.map((user) => (
+                              <div
+                                key={user.id}
+                                onClick={() => handleUserSelect(user)}
+                                className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <img
+                                    src={user.imageUrl}
+                                    alt={user.firstName || user.username}
+                                    className="w-8 h-8 rounded-full"
+                                  />
+                                  <div>
+                                    <div className="font-medium text-gray-900 dark:text-white">
+                                      {user.firstName} {user.lastName}
+                                    </div>
+                                    <div className="text-sm text-gray-500 dark:text-gray-400">
+                                      {user.emailAddresses[0]?.emailAddress}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -395,8 +559,8 @@ export default function ProjectPage() {
           </div>
           <FileList
             files={files}
-            onDelete={handleDeleteFile}
-            canDelete={true}
+            onDelete={userRole !== ProjectRole.VIEWER ? handleDeleteFile : async () => {}}
+            canDelete={userRole !== ProjectRole.VIEWER}
             isLoading={loadingFiles}
           />
         </div>
@@ -405,21 +569,24 @@ export default function ProjectPage() {
         <div>
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Specifications</h2>
-            <Button 
-              color="blue" 
-              size="sm"
-              onClick={() => router.push(`/projects/${project._id}/specs/new`)}
-            >
-              <PlusIcon className="h-4 w-4 mr-2" />
-              New Spec
-            </Button>
+            {userRole !== ProjectRole.VIEWER && (
+              <Button 
+                color="blue" 
+                size="sm"
+                onClick={() => router.push(`/projects/${project._id}/specs/new`)}
+              >
+                <PlusIcon className="h-4 w-4 mr-2" />
+                New Spec
+              </Button>
+            )}
           </div>
           <SpecTable
             specs={specs}
             projectId={project._id.toString()}
-            onSpecUpdate={handleEditSpec}
-            onSpecDelete={handleDeleteSpec}
+            onSpecUpdate={userRole !== ProjectRole.VIEWER ? handleEditSpec : () => {}}
+            onSpecDelete={userRole !== ProjectRole.VIEWER ? handleDeleteSpec : () => {}}
             onSpecSelect={handleSpecSelect}
+            isViewer={userRole === ProjectRole.VIEWER}
           />
         </div>
       </div>
@@ -431,8 +598,9 @@ export default function ProjectPage() {
           projectId={project._id.toString()}
           show={showSpecPanel}
           onClose={handleSpecPanelClose}
-          onSpecUpdate={handleEditSpec}
-          onSpecDelete={handleDeleteSpec}
+          onSpecUpdate={userRole !== ProjectRole.VIEWER ? handleEditSpec : () => {}}
+          onSpecDelete={userRole !== ProjectRole.VIEWER ? handleDeleteSpec : () => {}}
+          isViewer={userRole === ProjectRole.VIEWER}
         />
       )}
 
@@ -461,6 +629,117 @@ export default function ProjectPage() {
             Update Project
           </Button>
           <Button color="gray" onClick={() => setShowEditModal(false)}>
+            Cancel
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      {/* Role Selection Modal */}
+      <Modal show={showRoleSelector} onClose={() => setShowRoleSelector(false)} size="sm">
+        <Modal.Header>Select Access Level</Modal.Header>
+        <Modal.Body>
+          <div className="space-y-4">
+            <div className="flex items-center space-x-3">
+              <img
+                src={selectedUser?.imageUrl}
+                alt={selectedUser?.firstName || selectedUser?.username}
+                className="w-10 h-10 rounded-full"
+              />
+              <div>
+                <div className="font-medium">
+                  {selectedUser?.firstName} {selectedUser?.lastName}
+                </div>
+                <div className="text-sm text-gray-500 dark:text-gray-400">
+                  {selectedUser?.emailAddresses[0]?.emailAddress}
+                </div>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Choose Access Level
+              </label>
+              <div className="space-y-2">
+                <div
+                  onClick={() => handleRoleSelect(ProjectRole.VIEWER)}
+                  className="group p-4 border-2 border-gray-200 dark:border-gray-700 rounded-lg hover:border-blue-500 dark:hover:border-blue-500 cursor-pointer transition-all duration-200 hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                        Viewer
+                      </div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                        Can view project details, specs, and files
+                      </div>
+                    </div>
+                    <div className="w-5 h-5 border-2 border-gray-300 dark:border-gray-600 rounded-full group-hover:border-blue-500 dark:group-hover:border-blue-500 transition-colors" />
+                  </div>
+                </div>
+                <div
+                  onClick={() => handleRoleSelect(ProjectRole.EDITOR)}
+                  className="group p-4 border-2 border-gray-200 dark:border-gray-700 rounded-lg hover:border-blue-500 dark:hover:border-blue-500 cursor-pointer transition-all duration-200 hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                        Editor
+                      </div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                        Can edit specs, add comments, and upload files
+                      </div>
+                    </div>
+                    <div className="w-5 h-5 border-2 border-gray-300 dark:border-gray-600 rounded-full group-hover:border-blue-500 dark:group-hover:border-blue-500 transition-colors" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Modal.Body>
+      </Modal>
+
+      {/* Confirmation Modal */}
+      <Modal show={showConfirmation} onClose={() => setShowConfirmation(false)} size="sm">
+        <Modal.Header>Confirm Share</Modal.Header>
+        <Modal.Body>
+          <div className="space-y-4">
+            <div className="flex items-center space-x-3">
+              <img
+                src={selectedUser?.imageUrl}
+                alt={selectedUser?.firstName || selectedUser?.username}
+                className="w-10 h-10 rounded-full"
+              />
+              <div>
+                <div className="font-medium">
+                  {selectedUser?.firstName} {selectedUser?.lastName}
+                </div>
+                <div className="text-sm text-gray-500 dark:text-gray-400">
+                  {selectedUser?.emailAddresses[0]?.emailAddress}
+                </div>
+              </div>
+            </div>
+            <div className="text-center">
+              <p className="text-gray-700 dark:text-gray-300">
+                Are you sure you want to give {selectedUser?.firstName} {selectedUser?.lastName} {selectedRole.toLowerCase()} access to this project?
+              </p>
+            </div>
+          </div>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button
+            color="blue"
+            onClick={handleShareProject}
+            disabled={actionLoading}
+          >
+            {actionLoading ? (
+              <>
+                <Spinner size="sm" className="mr-2" />
+                Sharing...
+              </>
+            ) : (
+              'Confirm Share'
+            )}
+          </Button>
+          <Button color="gray" onClick={() => setShowConfirmation(false)}>
             Cancel
           </Button>
         </Modal.Footer>

@@ -8,24 +8,31 @@ A modern web application for managing construction projects, specifications, and
 - Create, view, edit, and delete construction projects
 - Organize projects with names, summaries, and metadata
 - Role-based access control (Owner, Editor, Viewer)
+- Project sharing functionality with customizable access levels
 
 ### Specifications (Specs)
 - Create and manage detailed specifications for each project
 - Track spec status, due dates, and locations
 - Add insights and descriptions to specs
 - Categorize specs with tags
+- Interactive spec panel with fullscreen support
+- Real-time updates for spec changes
 
 ### Comments & Collaboration
 - Real-time commenting system on specifications
 - Edit and delete your own comments
 - User avatars and names in comments
 - Threaded discussions
+- Role-based comment permissions (Viewers can view but not edit/delete)
 
 ### User Management
 - Secure authentication via Clerk
-- User roles and permissions
+- User roles and permissions:
+  - Owner: Full access to project, can manage roles and share projects
+  - Editor: Can edit specs, add comments, and upload files
+  - Viewer: Can view specs, comments, and files but cannot modify
 - Profile management
-- Team member management
+- Team member management with role-based sharing
 
 ### UI/UX
 - Modern, responsive design
@@ -33,6 +40,9 @@ A modern web application for managing construction projects, specifications, and
 - Interactive modals and panels
 - Real-time updates
 - Toast notifications for actions
+- Role-based UI elements (control buttons hidden for viewers)
+- Fullscreen support for spec panels
+- Smooth transitions and animations
 
 ### File Management
 - Upload and manage files within projects and specifications
@@ -47,6 +57,7 @@ A modern web application for managing construction projects, specifications, and
   - Download functionality
   - Responsive sizing and centering
   - Dark mode support
+- Role-based file management (Viewers can view but not upload/delete)
 
 ### AI Features
 - AI-powered project generation
@@ -123,6 +134,10 @@ src/
 │   ├── dashboard/         # Dashboard page
 │   └── projects/         # Project pages
 ├── components/            # React components
+│   ├── SpecPanel/        # Specification panel component
+│   ├── SpecTable/        # Specifications table component
+│   ├── FileList/         # File list component
+│   └── FilePreview/      # File preview component
 ├── lib/                   # Utility functions and shared code
 │   ├── api/              # API client functions
 │   ├── models/           # Mongoose models
@@ -144,6 +159,10 @@ src/
   body: { name?: string, summary?: string }
   ```
 - `DELETE /api/projects?projectId={id}` - Delete a project
+- `POST /api/projects/share` - Share project with another user
+  ```typescript
+  body: { targetUserId: string, role: ProjectRole }
+  ```
 
 ### Project Roles
 - `GET /api/projects/roles?projectId={id}` - Get all roles for a project
@@ -192,6 +211,10 @@ src/
   ```typescript
   body: { content: string }
   ```
+- `PUT /api/projects/specs/comments?projectId={id}&specId={specId}&commentId={commentId}` - Update a comment
+  ```typescript
+  body: { content: string }
+  ```
 - `DELETE /api/projects/specs/comments?projectId={id}&specId={specId}&commentId={commentId}` - Delete a comment
 
 ### Files
@@ -231,9 +254,24 @@ body: { prompt: string }
 
 The application uses Clerk for authentication and implements a role-based access control system:
 
-- **Owner**: Full access to project, can manage roles
-- **Editor**: Can edit specs and add comments
-- **Viewer**: Can view specs and add comments
+- **Owner**: 
+  - Full access to project
+  - Can manage roles and share projects
+  - Can edit and delete project details
+  - Can manage all specs, comments, and files
+
+- **Editor**: 
+  - Can edit specs
+  - Can add, edit, and delete comments
+  - Can upload and delete files
+  - Cannot manage project roles or delete the project
+
+- **Viewer**: 
+  - Can view project details
+  - Can view specs and their details
+  - Can view comments and files
+  - Cannot modify any content
+  - Cannot upload files or add comments
 
 ## Contributing
 

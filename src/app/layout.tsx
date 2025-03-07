@@ -19,8 +19,7 @@ import {
   HomeIcon, 
   Cog6ToothIcon, 
   ChevronDownIcon,
-  ArrowRightOnRectangleIcon,
-  UserCircleIcon
+  ArrowRightEndOnRectangleIcon,
 } from "@heroicons/react/24/outline";
 import { useState, useEffect } from 'react';
 import { projectsApi } from '@/lib/api';
@@ -56,7 +55,7 @@ function Navigation() {
 
     fetchProjects();
   }, [isSignedIn]);
-
+  
   return (
     <div className="w-64 flex flex-col bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700">
       {/* Top Section - Logo */}
@@ -115,10 +114,10 @@ function Navigation() {
         <SignedIn>
           <div className="rounded-lg bg-gray-50 dark:bg-gray-700 p-3">
             <div className="flex items-center space-x-3 mb-3">
-              <UserButton afterSignOutUrl="/" />
+              <UserButton />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                  {user?.fullName || 'Anonymous User'}
+                  {user?.fullName ?? 'Anonymous User'}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                   {user?.primaryEmailAddress?.emailAddress}
@@ -137,7 +136,7 @@ function Navigation() {
                 onClick={() => signOut()}
                 className="flex items-center space-x-2 w-full px-2 py-1.5 text-sm text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600"
               >
-                <ArrowRightOnRectangleIcon className="h-4 w-4" />
+                <ArrowRightEndOnRectangleIcon className="h-4 w-4" />
                 <span>Sign out</span>
               </button>
             </div>
@@ -173,7 +172,9 @@ export default function RootLayout({
         <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
           <ToastContainer>
             <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-              <Navigation />
+              <SignedIn>
+                <Navigation />
+              </SignedIn>
               {/* Main Content Area */}
               <div className="flex-1 overflow-y-auto">
                 {children}
