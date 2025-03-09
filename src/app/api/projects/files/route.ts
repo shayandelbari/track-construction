@@ -142,7 +142,7 @@ export async function GET(req: NextRequest) {
 }
 
 // Upload a new file
-export async function POST(req: NextRequest) {
+export async function POST(req: NextRequest): Promise<void | Response> {
   try {
     const { userId } = await auth();
     const { searchParams } = new URL(req.url);
