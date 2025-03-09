@@ -1,5 +1,5 @@
-import { Button, Modal, Spinner } from 'flowbite-react';
-import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { Button, Modal, Spinner } from "flowbite-react";
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 
 interface ConfirmationModalProps {
   show: boolean;
@@ -21,20 +21,17 @@ export default function ConfirmationModal({
   message,
   submessage,
   isLoading = false,
-  confirmText = 'Delete',
-  cancelText = 'Cancel'
+  confirmText = "Delete",
+  cancelText = "Cancel",
 }: ConfirmationModalProps) {
   return (
-    <Modal
-      show={show}
-      onClose={onClose}
-      popup
-      size="md"
-    >
+    <Modal show={show} onClose={onClose} popup size="md">
       <Modal.Header className="px-6 pt-6 pb-0 border-none">
         <div className="flex items-center">
           <ExclamationTriangleIcon className="h-6 w-6 text-red-600 mr-2" />
-          <span className="text-xl font-semibold text-gray-900 dark:text-white">{title}</span>
+          <span className="text-xl font-semibold text-gray-900 dark:text-white">
+            {title}
+          </span>
         </div>
       </Modal.Header>
       <Modal.Body className="px-6 py-4">
@@ -51,17 +48,10 @@ export default function ConfirmationModal({
       </Modal.Body>
       <Modal.Footer className="px-6 pb-6 pt-0 border-none">
         <div className="flex justify-end gap-3">
-          <Button
-            color="gray"
-            onClick={onClose}
-          >
+          <Button color="gray" onClick={onClose}>
             {cancelText}
           </Button>
-          <Button
-            color="failure"
-            onClick={onConfirm}
-            disabled={isLoading}
-          >
+          <Button color="failure" onClick={onConfirm} disabled={isLoading}>
             {isLoading ? (
               <>
                 <Spinner size="sm" className="mr-2" />
@@ -75,4 +65,4 @@ export default function ConfirmationModal({
       </Modal.Footer>
     </Modal>
   );
-} 
+}

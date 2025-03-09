@@ -1,18 +1,18 @@
-import { useState, useEffect } from 'react';
-import { Button, Spinner, Avatar } from 'flowbite-react';
-import { 
-  TrashIcon, 
-  DocumentIcon, 
-  PhotoIcon, 
+import { useState, useEffect } from "react";
+import { Button, Spinner, Avatar } from "flowbite-react";
+import {
+  TrashIcon,
+  DocumentIcon,
+  PhotoIcon,
   EyeIcon,
   ArrowDownTrayIcon,
-  UserCircleIcon
-} from '@heroicons/react/24/outline';
-import { IProjectFile } from '@/types/api-types';
-import { usersApi } from '@/lib/api/users';
-import ConfirmationModal from './ConfirmationModal';
-import FilePreview from './FilePreview';
-import { formatDistanceToNow } from 'date-fns';
+  UserCircleIcon,
+} from "@heroicons/react/24/outline";
+import { IProjectFile } from "@/types/api-types";
+import { usersApi } from "@/lib/api/users";
+import ConfirmationModal from "./ConfirmationModal";
+import FilePreview from "./FilePreview";
+import { formatDistanceToNow } from "date-fns";
 
 interface FileListProps {
   readonly files: IProjectFile[];
@@ -21,33 +21,43 @@ interface FileListProps {
   readonly isLoading: boolean;
 }
 
-export default function FileList({ files, onDelete, canDelete, isLoading }: FileListProps) {
+export default function FileList({
+  files,
+  onDelete,
+  canDelete,
+  isLoading,
+}: FileListProps) {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedFile, setSelectedFile] = useState<IProjectFile | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [previewFile, setPreviewFile] = useState<IProjectFile | null>(null);
-  const [userDetails, setUserDetails] = useState<Record<string, { fullName: string; imageUrl: string }>>({});
+  const [userDetails, setUserDetails] = useState<
+    Record<string, { fullName: string; imageUrl: string }>
+  >({});
 
   // Filter out files that are associated with specs
-  const projectFiles = files.filter(file => !file.specId);
+  const projectFiles = files.filter((file) => !file.specId);
 
   useEffect(() => {
     const fetchUserDetails = async () => {
-      const userIds = [...new Set(projectFiles.map(file => file.uploadedBy))];
+      const userIds = [...new Set(projectFiles.map((file) => file.uploadedBy))];
       if (userIds.length === 0) return;
-      
+
       try {
         const users = await usersApi.getUsers(userIds);
-        const userMap = users.reduce((acc, user) => ({
-          ...acc,
-          [user.id]: {
-            fullName: user.fullName,
-            imageUrl: user.imageUrl
-          }
-        }), {});
+        const userMap = users.reduce(
+          (acc, user) => ({
+            ...acc,
+            [user.id]: {
+              fullName: user.fullName,
+              imageUrl: user.imageUrl,
+            },
+          }),
+          {}
+        );
         setUserDetails(userMap);
       } catch (error) {
-        console.error('Error fetching user details:', error);
+        console.error("Error fetching user details:", error);
       }
     };
 
@@ -68,7 +78,7 @@ export default function FileList({ files, onDelete, canDelete, isLoading }: File
       const response = await fetch(fileUrl);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      const a = document.createElement("a");
       a.href = url;
       a.download = fileName;
       document.body.appendChild(a);
@@ -76,13 +86,13 @@ export default function FileList({ files, onDelete, canDelete, isLoading }: File
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (error) {
-      console.error('Error downloading file:', error);
+      console.error("Error downloading file:", error);
     }
   };
 
   const handleConfirmDelete = async () => {
     if (!selectedFile) return;
-    
+
     try {
       setIsDeleting(true);
       await onDelete(selectedFile._id);
@@ -116,15 +126,15 @@ export default function FileList({ files, onDelete, canDelete, isLoading }: File
         {projectFiles.map((file) => {
           const user = userDetails[file.uploadedBy];
           return (
-            <div 
-              key={file._id} 
+            <div
+              key={file._id}
               className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden"
             >
               <div className="p-4">
                 {/* File Info Header */}
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center space-x-3">
-                    {file.fileType?.startsWith('image/') ? (
+                    {file.fileType?.startsWith("image/") ? (
                       <PhotoIcon className="h-6 w-6 text-blue-500" />
                     ) : (
                       <DocumentIcon className="h-6 w-6 text-gray-500" />
@@ -170,7 +180,9 @@ export default function FileList({ files, onDelete, canDelete, isLoading }: File
                     )}
                   </div>
                   <span className="text-xs text-gray-500">
-                    {formatDistanceToNow(new Date(file.uploadedAt), { addSuffix: true })}
+                    {formatDistanceToNow(new Date(file.uploadedAt), {
+                      addSuffix: true,
+                    })}
                   </span>
                 </div>
 
@@ -228,9 +240,9 @@ export default function FileList({ files, onDelete, canDelete, isLoading }: File
 }
 
 function formatFileSize(bytes: number): string {
-  if (bytes === 0) return '0 B';
+  if (bytes === 0) return "0 B";
   const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 }

@@ -55,14 +55,26 @@ export default function Dashboard() {
           throw new Error("Failed to get authentication token");
         }
         const data = await projectsApi.getAll(token);
-        setProjects(data);
+
+        // Get role for each project
+        const projectsWithRoles = await Promise.all(
+          data.map(async (project) => {
+            const role = await permissionsApi.getRole(
+              project._id.toString(),
+              user?.id || ""
+            );
+            // Convert null to undefined to match ProjectWithRole type
+            return { ...project, role: role || undefined };
+          })
+        );
+        setProjects(projectsWithRoles);
 
         // Fetch permissions for each project
         const permissions: Record<
           string,
           { canEdit: boolean; canDelete: boolean }
         > = {};
-        for (const project of data) {
+        for (const project of projectsWithRoles) {
           const [canEdit, canDelete] = await Promise.all([
             canPerformAction(project, ProjectRole.EDITOR),
             canPerformAction(project, ProjectRole.OWNER),
@@ -165,6 +177,21 @@ export default function Dashboard() {
     if (!user?.id) return false;
 
     try {
+      // First check the project's role property
+      if (project.role) {
+        const roleValues = {
+          [ProjectRole.OWNER]: 3,
+          [ProjectRole.EDITOR]: 2,
+          [ProjectRole.VIEWER]: 1,
+        };
+
+        const userRoleValue = roleValues[project.role as ProjectRole] || 0;
+        const requiredRoleValue = roleValues[requiredRole] || 0;
+
+        return userRoleValue >= requiredRoleValue;
+      }
+
+      // Fallback to API call if role is not in project object
       const userRole = await permissionsApi.getRole(
         project._id.toString(),
         user.id

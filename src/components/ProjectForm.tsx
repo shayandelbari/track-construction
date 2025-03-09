@@ -1,23 +1,28 @@
-import { useState } from 'react';
-import { Label, TextInput, Textarea } from 'flowbite-react';
-import { IProject } from '@/types/api-types';
+import { useState } from "react";
+import { Label, TextInput, Textarea } from "flowbite-react";
+import { IProject } from "@/types/api-types";
 
 interface ProjectFormProps {
   readonly initialData?: Partial<IProject>;
   readonly onSubmit: (data: { name: string; summary: string }) => void;
 }
 
-export default function ProjectForm({ initialData, onSubmit }: Readonly<ProjectFormProps>) {
+export default function ProjectForm({
+  initialData,
+  onSubmit,
+}: Readonly<ProjectFormProps>) {
   const [formData, setFormData] = useState({
-    name: initialData?.name ?? '',
-    summary: initialData?.summary ?? ''
+    name: initialData?.name ?? "",
+    summary: initialData?.summary ?? "",
   });
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -57,4 +62,4 @@ export default function ProjectForm({ initialData, onSubmit }: Readonly<ProjectF
       </div>
     </form>
   );
-} 
+}
