@@ -1,5 +1,5 @@
 import ApiClient from "./index";
-import { ProjectRole } from "@/lib/permissions";
+import { ProjectRole } from "@/lib/types/permissions";
 
 interface PermissionsData {
   role: string | null;
