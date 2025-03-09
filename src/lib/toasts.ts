@@ -1,6 +1,3 @@
-// Toast utility for use across the application
-import { Toast } from "flowbite-react";
-
 // Toast types
 export enum ToastType {
   SUCCESS = "success",
@@ -59,10 +56,14 @@ function getDefaultTitle(type: ToastType): string {
 }
 
 // Map API errors to user-friendly toast messages
-export function mapApiErrorToToast(error: any): ToastMessage {
+export function mapApiErrorToToast(error: unknown): ToastMessage {
   const errorMessage =
-    error?.error ||
-    error?.message ||
+    (error && typeof error === "object" && "error" in error
+      ? (error as { error: string }).error
+      : undefined) ||
+    (error && typeof error === "object" && "message" in error
+      ? (error as { message: string }).message
+      : undefined) ||
     "An unexpected error occurred. Please try again.";
 
   return createToast(ToastType.ERROR, errorMessage, "Error");

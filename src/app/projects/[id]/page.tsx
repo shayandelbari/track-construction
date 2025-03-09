@@ -40,6 +40,7 @@ interface SearchUser {
   username?: string;
   imageUrl: string;
   emailAddresses: Array<{ emailAddress: string }>;
+  role: ProjectRole;
 }
 
 export default function ProjectPage() {
@@ -63,8 +64,8 @@ export default function ProjectPage() {
   const [loadingFiles, setLoadingFiles] = useState(true);
   const [showShareModal, setShowShareModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<any[]>([]);
-  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
+  const [selectedUser, setSelectedUser] = useState<SearchUser | null>(null);
   const [selectedRole, setSelectedRole] = useState<ProjectRole>(
     ProjectRole.VIEWER
   );
@@ -72,8 +73,8 @@ export default function ProjectPage() {
   const [showRoleSelector, setShowRoleSelector] = useState(false);
   const [showShareConfirmation, setShowShareConfirmation] = useState(false);
   const [showRemoveConfirmation, setShowRemoveConfirmation] = useState(false);
-  const [projectUsers, setProjectUsers] = useState<any[]>([]);
-  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [projectUsers, setProjectUsers] = useState<SearchUser[]>([]);
+  const [, setLoadingUsers] = useState(false);
 
   useEffect(() => {
     async function fetchProject() {
@@ -97,7 +98,7 @@ export default function ProjectPage() {
           // Fetch specs
           const specsData = await specsApi.getAll(params.id as string, token);
           setSpecs(specsData);
-        } catch (err: any) {
+        } catch (err: unknown) {
           showToast(mapApiErrorToToast(err));
           console.error("Error fetching project:", err);
         } finally {
@@ -138,7 +139,7 @@ export default function ProjectPage() {
       // Fetch specs
       const specsData = await specsApi.getAll(params.id as string, token);
       setSpecs(specsData);
-    } catch (err: any) {
+    } catch (err: unknown) {
       showToast(mapApiErrorToToast(err));
       console.error("Error fetching project:", err);
     } finally {
@@ -155,7 +156,7 @@ export default function ProjectPage() {
       }
       const filesData = await filesApi.getAll(params.id as string, token);
       setFiles(filesData);
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setLoadingFiles(false);
@@ -175,7 +176,7 @@ export default function ProjectPage() {
       await projectsApi.delete(project._id.toString(), token);
       router.push("/dashboard");
       showToast(createToast(ToastType.SUCCESS, "Project deleted successfully"));
-    } catch (err: any) {
+    } catch (err: unknown) {
       showToast(mapApiErrorToToast(err));
       console.error("Error deleting project:", err);
     } finally {
@@ -204,7 +205,7 @@ export default function ProjectPage() {
       setProject(updatedProject);
       setShowEditModal(false);
       showToast(createToast(ToastType.SUCCESS, "Project updated successfully"));
-    } catch (err: any) {
+    } catch (err: unknown) {
       showToast(mapApiErrorToToast(err));
       console.error("Error updating project:", err);
     }
@@ -232,7 +233,7 @@ export default function ProjectPage() {
       await specsApi.delete(project._id.toString(), specId);
       setSpecs(specs.filter((spec) => spec._id !== specId));
       showToast(createToast(ToastType.SUCCESS, "Spec deleted successfully"));
-    } catch (err: any) {
+    } catch (err: unknown) {
       showToast(mapApiErrorToToast(err));
       console.error("Error deleting spec:", err);
     }
@@ -272,7 +273,7 @@ export default function ProjectPage() {
       const uploadedFile = await filesApi.upload(params.id as string, file);
       setFiles((prev) => [uploadedFile, ...prev]);
       showToast(createToast(ToastType.SUCCESS, "File uploaded successfully"));
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     }
   };
@@ -282,7 +283,7 @@ export default function ProjectPage() {
       await filesApi.delete(params.id as string, fileId);
       setFiles((prev) => prev.filter((file) => file._id !== fileId));
       showToast(createToast(ToastType.SUCCESS, "File deleted successfully"));
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     }
   };
@@ -324,7 +325,7 @@ export default function ProjectPage() {
     }
   };
 
-  const handleUserSelect = (user: any) => {
+  const handleUserSelect = (user: SearchUser) => {
     setSelectedUser(user);
     setShowRoleSelector(true);
     setSearchQuery("");
@@ -360,7 +361,7 @@ export default function ProjectPage() {
       setSelectedRole(ProjectRole.VIEWER);
       setShowRoleSelector(false);
       setShowShareConfirmation(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       showToast(mapApiErrorToToast(err));
       console.error("Error sharing project:", err);
     } finally {
@@ -379,7 +380,7 @@ export default function ProjectPage() {
       }
       const users = await projectsApi.getUsers(project._id.toString(), token);
       setProjectUsers(users);
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setLoadingUsers(false);
@@ -405,7 +406,7 @@ export default function ProjectPage() {
         createToast(ToastType.SUCCESS, "User role updated successfully")
       );
       fetchProjectUsers(); // Refresh the users list
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setActionLoading(false);
@@ -428,7 +429,7 @@ export default function ProjectPage() {
       fetchProjectUsers(); // Refresh the users list
       setShowRemoveConfirmation(false); // Close the confirmation modal
       setSelectedUser(null); // Clear the selected user
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setActionLoading(false);
@@ -852,8 +853,10 @@ export default function ProjectPage() {
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
               <Image
-                src={selectedUser?.imageUrl}
-                alt={selectedUser?.firstName || selectedUser?.username}
+                src={selectedUser?.imageUrl || "/default-image.png"}
+                alt={
+                  selectedUser?.firstName || selectedUser?.username || "User"
+                }
                 className="w-10 h-10 rounded-full"
               />
               <div>
@@ -919,8 +922,10 @@ export default function ProjectPage() {
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
               <Image
-                src={selectedUser?.imageUrl}
-                alt={selectedUser?.firstName || selectedUser?.username}
+                src={selectedUser?.imageUrl || "/default-image.png"}
+                alt={
+                  selectedUser?.firstName || selectedUser?.username || "User"
+                }
                 className="w-10 h-10 rounded-full"
               />
               <div>
@@ -973,8 +978,10 @@ export default function ProjectPage() {
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
               <Image
-                src={selectedUser?.imageUrl}
-                alt={selectedUser?.firstName || selectedUser?.username}
+                src={selectedUser?.imageUrl || "/default-image.png"}
+                alt={
+                  selectedUser?.firstName || selectedUser?.username || "User"
+                }
                 className="w-10 h-10 rounded-full"
               />
               <div>
@@ -997,7 +1004,9 @@ export default function ProjectPage() {
         <Modal.Footer>
           <Button
             color="red"
-            onClick={() => handleRemoveUser(selectedUser?.id)}
+            onClick={() =>
+              selectedUser?.id && handleRemoveUser(selectedUser.id)
+            }
             disabled={actionLoading}
           >
             {actionLoading ? (

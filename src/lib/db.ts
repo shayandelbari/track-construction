@@ -1,9 +1,9 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
 if (!MONGODB_URI) {
-  throw new Error('Please define the MONGODB_URI environment variable');
+  throw new Error("Please define the MONGODB_URI environment variable");
 }
 
 interface CachedConnection {
@@ -11,9 +11,15 @@ interface CachedConnection {
   promise: Promise<typeof mongoose> | null;
 }
 
-let cached: CachedConnection = (global as any).mongoose || { conn: null, promise: null };
-if (!(global as any).mongoose) {
-  (global as any).mongoose = cached;
+const cached: CachedConnection = (
+  global as typeof globalThis & { mongoose: CachedConnection }
+).mongoose || {
+  conn: null,
+  promise: null,
+};
+if (!(global as typeof globalThis & { mongoose: CachedConnection }).mongoose) {
+  (global as typeof globalThis & { mongoose: CachedConnection }).mongoose =
+    cached;
 }
 
 async function dbConnect() {
@@ -28,7 +34,7 @@ async function dbConnect() {
 
     cached.promise = mongoose.connect(MONGODB_URI!, opts);
   }
-  
+
   try {
     cached.conn = await cached.promise;
   } catch (e) {

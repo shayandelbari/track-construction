@@ -1,25 +1,33 @@
-import { useState, useEffect } from 'react';
-import { Button, Label, TextInput, Textarea, Select } from 'flowbite-react';
-import { PlusIcon } from '@heroicons/react/24/outline';
-import { specsApi } from '@/lib/api';
-import { IProjectSpec } from '@/types/api-types';
+import { useState, useEffect } from "react";
+import { Button, Label, TextInput, Textarea, Select } from "flowbite-react";
+import { specsApi } from "@/lib/api";
+import { IProjectSpec } from "@/types/api-types";
 
 interface SpecFormProps {
   readonly projectId: string;
   readonly initialData?: Partial<IProjectSpec>;
-  readonly onSubmit: (data: Omit<IProjectSpec, '_id' | 'projectId' | 'createdAt' | 'updatedAt'>) => void;
+  readonly onSubmit: (
+    data: Omit<IProjectSpec, "_id" | "projectId" | "createdAt" | "updatedAt">
+  ) => void;
   readonly onCancel: () => void;
 }
 
-export default function SpecForm({ projectId, initialData, onSubmit, onCancel }: SpecFormProps) {
+export default function SpecForm({
+  projectId,
+  initialData,
+  onSubmit,
+  onCancel,
+}: SpecFormProps) {
   const [formData, setFormData] = useState({
-    name: initialData?.name ?? '',
-    tag: initialData?.tag ?? '',
-    location: initialData?.location ?? '',
-    status: initialData?.status ?? 'pending',
-    dueDate: initialData?.dueDate ? new Date(initialData.dueDate).toISOString().split('T')[0] : '',
-    description: initialData?.description ?? '',
-    insights: initialData?.insights ?? ''
+    name: initialData?.name ?? "",
+    tag: initialData?.tag ?? "",
+    location: initialData?.location ?? "",
+    status: initialData?.status ?? "pending",
+    dueDate: initialData?.dueDate
+      ? new Date(initialData.dueDate).toISOString().split("T")[0]
+      : "",
+    description: initialData?.description ?? "",
+    insights: initialData?.insights ?? "",
   });
 
   const [existingTags, setExistingTags] = useState<string[]>([]);
@@ -30,20 +38,28 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
     async function fetchTags() {
       try {
         const specs = await specsApi.getAll(projectId);
-        const tags = [...new Set(specs.map((spec: IProjectSpec) => spec.tag).filter(Boolean))];
+        const tags = [
+          ...new Set(
+            specs.map((spec: IProjectSpec) => spec.tag).filter(Boolean)
+          ),
+        ];
         setExistingTags(tags);
       } catch (error) {
-        console.error('Error fetching tags:', error);
+        console.error("Error fetching tags:", error);
       }
     }
     fetchTags();
   }, [projectId]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -51,11 +67,11 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
     e.preventDefault();
     onSubmit({
       ...formData,
-      dueDate: new Date(formData.dueDate)
+      dueDate: new Date(formData.dueDate),
     });
   };
 
-  const filteredTags = existingTags.filter(tag => 
+  const filteredTags = existingTags.filter((tag) =>
     tag.toLowerCase().includes(formData.tag.toLowerCase())
   );
 
@@ -92,7 +108,7 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
                   key={tag}
                   className="px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
                   onClick={() => {
-                    setFormData(prev => ({ ...prev, tag }));
+                    setFormData((prev) => ({ ...prev, tag }));
                     setShowSuggestions(false);
                   }}
                 >
@@ -170,9 +186,9 @@ export default function SpecForm({ projectId, initialData, onSubmit, onCancel }:
           Cancel
         </Button>
         <Button type="submit" color="blue">
-          {initialData ? 'Update Specification' : 'Create Specification'}
+          {initialData ? "Update Specification" : "Create Specification"}
         </Button>
       </div>
     </form>
   );
-} 
+}

@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Table, Button, Badge, Spinner } from 'flowbite-react';
-import { PencilIcon, TrashIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
-import { IProjectSpec } from '@/types/api-types';
-import { useToast } from './ToastContainer';
-import { mapApiErrorToToast, ToastType, createToast } from '@/lib/toasts';
-import { specsApi } from '@/lib/api';
-import { ConfirmationModal } from '@/components';
+import { useState } from "react";
+import { Table, Button, Badge, Spinner } from "flowbite-react";
+import { PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { IProjectSpec } from "@/types/api-types";
+import { useToast } from "./ToastContainer";
+import { mapApiErrorToToast, ToastType, createToast } from "@/lib/toasts";
+import { specsApi } from "@/lib/api";
+import { ConfirmationModal } from "@/components";
 
 interface SpecTableProps {
   readonly specs: IProjectSpec[];
@@ -18,13 +18,13 @@ interface SpecTableProps {
   readonly isViewer?: boolean;
 }
 
-export default function SpecTable({ 
-  specs, 
-  projectId, 
-  onSpecUpdate, 
-  onSpecDelete, 
+export default function SpecTable({
+  specs,
+  projectId,
+  onSpecUpdate,
+  onSpecDelete,
   onSpecSelect,
-  isViewer = false 
+  isViewer = false,
 }: SpecTableProps) {
   const { showToast } = useToast();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -51,11 +51,11 @@ export default function SpecTable({
 
   const handleDeleteConfirm = async () => {
     if (!specToDelete) return;
-    
+
     try {
       await specsApi.delete(projectId, specToDelete._id);
       onSpecDelete(specToDelete._id);
-      showToast(createToast(ToastType.SUCCESS, 'Spec deleted successfully'));
+      showToast(createToast(ToastType.SUCCESS, "Spec deleted successfully"));
     } catch (error) {
       showToast(mapApiErrorToToast(error));
     } finally {
@@ -66,37 +66,38 @@ export default function SpecTable({
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'completed':
-        return 'success';
-      case 'in_progress':
-        return 'info';
-      case 'blocked':
-        return 'failure';
+      case "completed":
+        return "success";
+      case "in_progress":
+        return "info";
+      case "blocked":
+        return "failure";
       default:
-        return 'warning';
+        return "warning";
     }
   };
 
   const formatStatus = (status: string) => {
-    return status.split('_').map(word => 
-      word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-    ).join(' ');
+    return status
+      .split("_")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
   };
 
   const getCategoryColor = (tag: string) => {
     // Create a consistent color based on the tag string
     const colors = {
-      'infrastructure': 'blue',
-      'design': 'purple',
-      'planning': 'indigo',
-      'maintenance': 'cyan',
-      'repair': 'orange',
-      'safety': 'red',
-      'environmental': 'green',
-      'other': 'gray'
+      infrastructure: "blue",
+      design: "purple",
+      planning: "indigo",
+      maintenance: "cyan",
+      repair: "orange",
+      safety: "red",
+      environmental: "green",
+      other: "gray",
     } as const;
 
-    return colors[tag.toLowerCase() as keyof typeof colors] || 'gray';
+    return colors[tag.toLowerCase() as keyof typeof colors] || "gray";
   };
 
   return (
@@ -110,12 +111,14 @@ export default function SpecTable({
             <Table.HeadCell className="w-1/8">Category</Table.HeadCell>
             <Table.HeadCell className="w-1/8">Status</Table.HeadCell>
             <Table.HeadCell className="w-1/8">Due Date</Table.HeadCell>
-            {!isViewer && <Table.HeadCell className="w-1/8">Actions</Table.HeadCell>}
+            {!isViewer && (
+              <Table.HeadCell className="w-1/8">Actions</Table.HeadCell>
+            )}
           </Table.Head>
           <Table.Body>
             {specs.map((spec) => (
-              <Table.Row 
-                key={spec._id} 
+              <Table.Row
+                key={spec._id}
                 className="cursor-pointer"
                 onClick={() => onSpecSelect(spec)}
               >
@@ -125,7 +128,7 @@ export default function SpecTable({
                   <div className="max-w-xs truncate">{spec.description}</div>
                 </Table.Cell>
                 <Table.Cell>
-                  <Badge 
+                  <Badge
                     color={getCategoryColor(spec.tag)}
                     className="font-medium"
                     size="sm"
@@ -134,7 +137,7 @@ export default function SpecTable({
                   </Badge>
                 </Table.Cell>
                 <Table.Cell>
-                  <Badge 
+                  <Badge
                     color={getStatusColor(spec.status)}
                     className="font-medium"
                     size="sm"
@@ -143,7 +146,9 @@ export default function SpecTable({
                   </Badge>
                 </Table.Cell>
                 <Table.Cell>
-                  {spec.dueDate ? new Date(spec.dueDate).toLocaleDateString() : '-'}
+                  {spec.dueDate
+                    ? new Date(spec.dueDate).toLocaleDateString()
+                    : "-"}
                 </Table.Cell>
                 {!isViewer && (
                   <Table.Cell>
@@ -188,4 +193,4 @@ export default function SpecTable({
       />
     </>
   );
-} 
+}

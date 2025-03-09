@@ -1,5 +1,5 @@
-import ApiClient from './index';
-import { ProjectRole, Permission } from '@/lib/permissions';
+import ApiClient from "./index";
+import { ProjectRole } from "@/lib/permissions";
 
 interface PermissionsData {
   role: string | null;
@@ -28,26 +28,29 @@ class PermissionsApi extends ApiClient {
   private readonly CACHE_EXPIRATION = 5 * 60 * 1000; // 5 minutes
 
   private _getCacheKey(projectId: string, userId?: string): string {
-    return `${projectId}:${userId ?? ''}`;
+    return `${projectId}:${userId ?? ""}`;
   }
 
   clearCache(projectId: string, userId?: string): void {
     this._permissionsCache.delete(this._getCacheKey(projectId, userId));
   }
 
-  async getAllPermissions(projectId: string, userId?: string): Promise<PermissionsData> {
+  async getAllPermissions(
+    projectId: string,
+    userId?: string
+  ): Promise<PermissionsData> {
     const cacheKey = this._getCacheKey(projectId, userId);
     const cached = this._permissionsCache.get(cacheKey);
 
-    if (cached && (Date.now() - cached.timestamp) < this.CACHE_EXPIRATION) {
+    if (cached && Date.now() - cached.timestamp < this.CACHE_EXPIRATION) {
       return cached.data;
     }
 
     const data = await this.request<PermissionsData>({
-      method: 'GET',
-      url: '/api/permissions',
-      params: { action: 'getAllPermissions', projectId, userId },
-      errorMessage: 'Failed to get permissions'
+      method: "GET",
+      url: "/api/permissions",
+      params: { action: "getAllPermissions", projectId, userId },
+      errorMessage: "Failed to get permissions",
     });
 
     // Ensure all permission fields are directly accessible
@@ -63,12 +66,12 @@ class PermissionsApi extends ApiClient {
       add_comment: data.permissions.add_comment ?? false,
       delete_comment: data.permissions.delete_comment ?? false,
       upload_file: data.permissions.upload_file ?? false,
-      delete_file: data.permissions.delete_file ?? false
+      delete_file: data.permissions.delete_file ?? false,
     };
 
     this._permissionsCache.set(cacheKey, {
       data: enhancedData,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
 
     return enhancedData;
@@ -92,7 +95,7 @@ class PermissionsApi extends ApiClient {
   ): Promise<boolean> {
     // Special case: User can always delete their own comments or files
     if (
-      (permission === 'delete_comment' || permission === 'delete_file') &&
+      (permission === "delete_comment" || permission === "delete_file") &&
       resourceOwnerId &&
       resourceOwnerId === userId
     ) {
@@ -101,7 +104,10 @@ class PermissionsApi extends ApiClient {
 
     const data = await this.getAllPermissions(projectId, userId);
     // First check if permission exists as a direct property
-    if (permission in data && typeof data[permission as keyof PermissionsData] === 'boolean') {
+    if (
+      permission in data &&
+      typeof data[permission as keyof PermissionsData] === "boolean"
+    ) {
       return data[permission as keyof PermissionsData] as boolean;
     }
     // Fallback to permissions object
@@ -113,11 +119,15 @@ class PermissionsApi extends ApiClient {
     return role === ProjectRole.OWNER;
   }
 
-  async hasRole(projectId: string, role: ProjectRole, userId?: string): Promise<boolean> {
+  async hasRole(
+    projectId: string,
+    role: ProjectRole,
+    userId?: string
+  ): Promise<boolean> {
     const { role: userRole } = await this.getAllPermissions(projectId, userId);
     return userRole === role;
   }
 }
 
 // Create a singleton instance
-export const permissionsApi = new PermissionsApi(); 
+export const permissionsApi = new PermissionsApi();
