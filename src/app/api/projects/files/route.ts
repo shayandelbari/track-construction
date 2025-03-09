@@ -8,10 +8,9 @@ import {
   getAllProjectPermissions
 } from '@/lib/permissions';
 import { isValidObjectId } from 'mongoose';
-import { writeFile, mkdir, unlink } from 'fs/promises';
-import path from 'path';
-import busboy from 'busboy';
+import { put, del } from '@vercel/blob';
 import { Readable } from 'stream';
+import busboy from 'busboy';
 
 // Allowed file types and their mime types
 const ALLOWED_FILE_TYPES = {
@@ -36,7 +35,7 @@ const ALLOWED_FILE_TYPES = {
   'application/x-7z-compressed': '.7z'
 };
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+const MAX_FILE_SIZE = 4.5 * 1024 * 1024; // 4.5MB (Vercel Blob server upload limit)
 
 // Configure for App Router
 export const dynamic = 'force-dynamic';
@@ -45,7 +44,7 @@ export const dynamic = 'force-dynamic';
 export const config = {
   api: {
     bodyParser: false,
-    responseLimit: '50mb',
+    responseLimit: '4.5mb',
   },
 };
 
@@ -183,7 +182,7 @@ export async function POST(req: NextRequest) {
           fileSize += data.length;
           if (fileSize > MAX_FILE_SIZE) {
             file.destroy();
-            resolve(NextResponse.json({ error: 'File size exceeds 50MB limit' }, { status: 400 }));
+            resolve(NextResponse.json({ error: 'File size exceeds 4.5MB limit' }, { status: 400 }));
           }
         });
 
@@ -204,15 +203,15 @@ export async function POST(req: NextRequest) {
             return resolve(NextResponse.json({ error: 'Unsupported file type' }, { status: 400 }));
           }
 
-          // Create upload directory and save file
-          const uploadDir = path.join(process.cwd(), 'public', 'uploads', projectId, specId ?? '');
-          await mkdir(uploadDir, { recursive: true });
-
+          // Generate unique filename with proper path structure
           const fileExtension = ALLOWED_FILE_TYPES[fileType as keyof typeof ALLOWED_FILE_TYPES];
-          const uniqueFilename = `${Date.now()}-${Math.random().toString(36).substring(2)}${fileExtension}`;
-          const relativePath = `/uploads/${projectId}${specId ? `/${specId}` : ''}/${uniqueFilename}`;
-          
-          await writeFile(path.join(process.cwd(), 'public', relativePath), fileData);
+          const uniqueFilename = `${projectId}${specId ? `/${specId}` : ''}/${Date.now()}-${Math.random().toString(36).substring(2)}${fileExtension}`;
+
+          // Upload to Vercel Blob
+          const blob = await put(uniqueFilename, fileData, {
+            access: 'public',
+            contentType: fileType,
+          });
 
           // Create database record
           const fileRecord = await ProjectFile.create({
@@ -221,7 +220,7 @@ export async function POST(req: NextRequest) {
             fileName,
             fileSize,
             fileType,
-            fileUrl: relativePath,
+            fileUrl: blob.url,
             uploadedBy: userId,
             uploadedAt: new Date()
           });
@@ -307,9 +306,8 @@ export async function DELETE(req: NextRequest) {
       );
     }
     
-    // Delete file from disk
-    const fullPath = path.join(process.cwd(), 'public', file.fileUrl);
-    await unlink(fullPath).catch(() => {}); // Ignore error if file doesn't exist
+    // Delete file from Vercel Blob
+    await del(file.fileUrl);
 
     // Delete file record from database
     await file.deleteOne();
