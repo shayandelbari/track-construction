@@ -1,4 +1,4 @@
-import ApiClient from "./index";
+import { ApiClient } from "./client";
 import { ProjectRole } from "@/lib/types/permissions";
 
 interface PermissionsData {

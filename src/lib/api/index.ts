@@ -49,4 +49,4 @@ export { permissionsApi } from "./permissions";
 export { filesApi } from "./files";
 export { specsApi } from "./specs";
 export { commentsApi } from "./comments";
-export default ApiClient;
+export { usersApi } from "./users";
