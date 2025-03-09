@@ -1,13 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import { UserProjectRole } from "@/lib/models";
-import { ProjectRole } from "@/lib/permissions";
-
-const roleHierarchy = {
-  [ProjectRole.OWNER]: 3,
-  [ProjectRole.EDITOR]: 2,
-  [ProjectRole.VIEWER]: 1,
-};
+import { ProjectRole, roleHierarchy } from "@/lib/types/permissions";
 
 const permissionRequirements: Record<string, number> = {
   view_project: roleHierarchy[ProjectRole.VIEWER],
