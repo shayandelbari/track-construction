@@ -50,7 +50,7 @@ export default function SpecPanel({
   isViewer = false,
 }: SpecPanelProps) {
   const [discussionItems, setDiscussionItems] = useState<DiscussionItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [newComment, setNewComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -69,7 +69,7 @@ export default function SpecPanel({
   const router = useRouter();
   const [selectedFile, setSelectedFile] = useState<IProjectFile | null>(null);
   const [showPreview, setShowPreview] = useState(false);
-  const [activeTab, setActiveTab] = useState('decision');
+  const [activeTab, setActiveTab] = useState("decision");
 
   useEffect(() => {
     if (show) {
@@ -119,7 +119,7 @@ export default function SpecPanel({
       );
 
       setDiscussionItems(allItems);
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setLoading(false);
@@ -184,7 +184,7 @@ export default function SpecPanel({
       setDiscussionItems((prev) => [newItem, ...prev]);
       setNewComment("");
       showToast(createToast(ToastType.SUCCESS, "Comment added successfully"));
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setIsSubmitting(false);
@@ -222,7 +222,7 @@ export default function SpecPanel({
       setEditingCommentId(null);
       setEditedContent("");
       showToast(createToast(ToastType.SUCCESS, "Comment updated successfully"));
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
       console.error("Error updating comment:", error);
     } finally {
@@ -254,7 +254,7 @@ export default function SpecPanel({
           } deleted successfully`
         )
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setIsSubmitting(false);
@@ -280,7 +280,7 @@ export default function SpecPanel({
 
       setDiscussionItems((prev) => [newItem, ...prev]);
       showToast(createToast(ToastType.SUCCESS, "File uploaded successfully"));
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setIsUploading(false);
@@ -311,7 +311,7 @@ export default function SpecPanel({
       }
       setShowSpecDeleteModal(false);
       onClose();
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setIsSubmitting(false);
@@ -603,7 +603,8 @@ export default function SpecPanel({
                     className="px-4 py-2 text-sm"
                     size="lg"
                   >
-                    {spec.status.charAt(0).toUpperCase() + spec.status.slice(1).replace("_", " ")}
+                    {spec.status.charAt(0).toUpperCase() +
+                      spec.status.slice(1).replace("_", " ")}
                   </Badge>
                 </div>
 
@@ -627,7 +628,9 @@ export default function SpecPanel({
               {/* Insights Section */}
               {spec.insights && (
                 <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Insights</h3>
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
+                    Insights
+                  </h3>
                   <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
                     {spec.insights}
                   </div>
@@ -638,7 +641,11 @@ export default function SpecPanel({
             {/* Tabbed Content */}
             <div className="[&_button]:border-b-0 [&_button]:focus:outline-none [&_button]:focus:ring-0">
               <Tabs aria-label="Specification tabs">
-                <Tabs.Item active={activeTab === 'decision'} title="Decision" onClick={() => setActiveTab('decision')}>
+                <Tabs.Item
+                  active={activeTab === "decision"}
+                  title="Decision"
+                  onClick={() => setActiveTab("decision")}
+                >
                   <div className="px-8 py-6">
                     {spec.description ? (
                       <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
@@ -651,7 +658,11 @@ export default function SpecPanel({
                     )}
                   </div>
                 </Tabs.Item>
-                <Tabs.Item active={activeTab === 'discussion'} title="Discussion" onClick={() => setActiveTab('discussion')}>
+                <Tabs.Item
+                  active={activeTab === "discussion"}
+                  title="Discussion"
+                  onClick={() => setActiveTab("discussion")}
+                >
                   <div className="px-8 py-6">
                     <div className="space-y-6">
                       {/* Input Area */}

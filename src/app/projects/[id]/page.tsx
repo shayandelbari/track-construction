@@ -1,39 +1,37 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { useUser, useAuth, useClerk } from '@clerk/nextjs';
-import { 
-  Button, 
-  Spinner, 
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useUser, useAuth } from "@clerk/nextjs";
+import {
+  Button,
+  Spinner,
   Badge,
   Modal,
   TextInput,
-  Dropdown
-} from 'flowbite-react';
-import { 
-  PencilIcon, 
-  TrashIcon, 
+  Dropdown,
+} from "flowbite-react";
+import {
+  PencilIcon,
+  TrashIcon,
   ExclamationCircleIcon,
   FolderIcon,
   PlusIcon,
-  ArrowUpTrayIcon,
   ChevronDownIcon,
-  MagnifyingGlassIcon,
   UserPlusIcon,
-  EyeIcon,
   FolderPlusIcon,
-} from '@heroicons/react/24/outline';
-import { projectsApi, specsApi, filesApi, permissionsApi } from '@/lib/api';
-import { IProject, IProjectSpec, IProjectFile } from '@/types/api-types';
-import { useToast } from '@/components/ToastContainer';
-import { mapApiErrorToToast, ToastType, createToast } from '@/lib/toasts';
-import { ProjectRole } from '@/lib/permissions';
-import SpecTable from '@/components/SpecTable';
-import SpecPanel from '@/components/SpecPanel';
-import ProjectForm from '@/components/ProjectForm';
-import FilesPopup from '@/components/FilesPopup';
-import { ConfirmationModal } from '@/components';
+} from "@heroicons/react/24/outline";
+import { projectsApi, specsApi, filesApi, permissionsApi } from "@/lib/api";
+import { IProject, IProjectSpec, IProjectFile } from "@/types/api-types";
+import { useToast } from "@/components/ToastContainer";
+import { mapApiErrorToToast, ToastType, createToast } from "@/lib/toasts";
+import { ProjectRole } from "@/lib/permissions";
+import SpecTable from "@/components/SpecTable";
+import SpecPanel from "@/components/SpecPanel";
+import ProjectForm from "@/components/ProjectForm";
+import FilesPopup from "@/components/FilesPopup";
+import { ConfirmationModal } from "@/components";
+import Image from "next/image";
 
 interface SearchUser {
   id: string;
@@ -42,6 +40,7 @@ interface SearchUser {
   username?: string;
   imageUrl: string;
   emailAddresses: Array<{ emailAddress: string }>;
+  role: ProjectRole;
 }
 
 export default function ProjectPage() {
@@ -50,8 +49,7 @@ export default function ProjectPage() {
   const { isLoaded, isSignedIn, user } = useUser();
   const { getToken } = useAuth();
   const { showToast } = useToast();
-  const { client } = useClerk();
-  
+
   const [project, setProject] = useState<IProject | null>(null);
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState<ProjectRole | undefined>(undefined);
@@ -64,19 +62,19 @@ export default function ProjectPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [files, setFiles] = useState<IProjectFile[]>([]);
   const [loadingFiles, setLoadingFiles] = useState(true);
-  const [isUploading, setIsUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [showShareModal, setShowShareModal] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<any[]>([]);
-  const [selectedUser, setSelectedUser] = useState<any>(null);
-  const [selectedRole, setSelectedRole] = useState<ProjectRole>(ProjectRole.VIEWER);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
+  const [selectedUser, setSelectedUser] = useState<SearchUser | null>(null);
+  const [selectedRole, setSelectedRole] = useState<ProjectRole>(
+    ProjectRole.VIEWER
+  );
   const [isSearching, setIsSearching] = useState(false);
   const [showRoleSelector, setShowRoleSelector] = useState(false);
   const [showShareConfirmation, setShowShareConfirmation] = useState(false);
   const [showRemoveConfirmation, setShowRemoveConfirmation] = useState(false);
-  const [projectUsers, setProjectUsers] = useState<any[]>([]);
-  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [projectUsers, setProjectUsers] = useState<SearchUser[]>([]);
+  const [, setLoadingUsers] = useState(false);
 
   useEffect(() => {
     async function fetchProject() {
@@ -85,21 +83,24 @@ export default function ProjectPage() {
           setLoading(true);
           const token = await getToken();
           if (!token) {
-            throw new Error('Failed to get authentication token');
+            throw new Error("Failed to get authentication token");
           }
           const data = await projectsApi.getOne(params.id as string, token);
           setProject(data);
-          
+
           // Fetch user's role for this project
-          const role = await permissionsApi.getRole(params.id as string, user?.id || '');
+          const role = await permissionsApi.getRole(
+            params.id as string,
+            user?.id || ""
+          );
           setUserRole(role as ProjectRole);
 
           // Fetch specs
           const specsData = await specsApi.getAll(params.id as string, token);
           setSpecs(specsData);
-        } catch (err: any) {
+        } catch (err: unknown) {
           showToast(mapApiErrorToToast(err));
-          console.error('Error fetching project:', err);
+          console.error("Error fetching project:", err);
         } finally {
           setLoading(false);
         }
@@ -123,21 +124,24 @@ export default function ProjectPage() {
       setLoading(true);
       const token = await getToken();
       if (!token) {
-        throw new Error('Failed to get authentication token');
+        throw new Error("Failed to get authentication token");
       }
       const data = await projectsApi.getOne(params.id as string, token);
       setProject(data);
-      
+
       // Fetch user's role for this project
-      const role = await permissionsApi.getRole(params.id as string, user?.id ?? '');
+      const role = await permissionsApi.getRole(
+        params.id as string,
+        user?.id ?? ""
+      );
       setUserRole(role as ProjectRole);
 
       // Fetch specs
       const specsData = await specsApi.getAll(params.id as string, token);
       setSpecs(specsData);
-    } catch (err: any) {
+    } catch (err: unknown) {
       showToast(mapApiErrorToToast(err));
-      console.error('Error fetching project:', err);
+      console.error("Error fetching project:", err);
     } finally {
       setLoading(false);
     }
@@ -148,11 +152,11 @@ export default function ProjectPage() {
       setLoadingFiles(true);
       const token = await getToken();
       if (!token) {
-        throw new Error('Failed to get authentication token');
+        throw new Error("Failed to get authentication token");
       }
       const filesData = await filesApi.getAll(params.id as string, token);
       setFiles(filesData);
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setLoadingFiles(false);
@@ -162,19 +166,19 @@ export default function ProjectPage() {
   // Handle project deletion
   const handleDeleteProject = async () => {
     if (!project || !user?.id) return;
-    
+
     try {
       setActionLoading(true);
       const token = await getToken();
       if (!token) {
-        throw new Error('Failed to get authentication token');
+        throw new Error("Failed to get authentication token");
       }
       await projectsApi.delete(project._id.toString(), token);
-      router.push('/dashboard');
-      showToast(createToast(ToastType.SUCCESS, 'Project deleted successfully'));
-    } catch (err: any) {
+      router.push("/dashboard");
+      showToast(createToast(ToastType.SUCCESS, "Project deleted successfully"));
+    } catch (err: unknown) {
       showToast(mapApiErrorToToast(err));
-      console.error('Error deleting project:', err);
+      console.error("Error deleting project:", err);
     } finally {
       setActionLoading(false);
       setShowDeleteModal(false);
@@ -182,21 +186,28 @@ export default function ProjectPage() {
   };
 
   // Handle project update
-  const handleUpdateProject = async (formData: { name: string; summary: string }) => {
+  const handleUpdateProject = async (formData: {
+    name: string;
+    summary: string;
+  }) => {
     if (!project) return;
-    
+
     try {
       const token = await getToken();
       if (!token) {
-        throw new Error('Failed to get authentication token');
+        throw new Error("Failed to get authentication token");
       }
-      const updatedProject = await projectsApi.update(project._id.toString(), formData, token);
+      const updatedProject = await projectsApi.update(
+        project._id.toString(),
+        formData,
+        token
+      );
       setProject(updatedProject);
       setShowEditModal(false);
-      showToast(createToast(ToastType.SUCCESS, 'Project updated successfully'));
-    } catch (err: any) {
+      showToast(createToast(ToastType.SUCCESS, "Project updated successfully"));
+    } catch (err: unknown) {
       showToast(mapApiErrorToToast(err));
-      console.error('Error updating project:', err);
+      console.error("Error updating project:", err);
     }
   };
 
@@ -217,14 +228,14 @@ export default function ProjectPage() {
   // Handle spec deletion
   const handleDeleteSpec = async (specId: string) => {
     if (!project) return;
-    
+
     try {
       await specsApi.delete(project._id.toString(), specId);
-      setSpecs(specs.filter(spec => spec._id !== specId));
-      showToast(createToast(ToastType.SUCCESS, 'Spec deleted successfully'));
-    } catch (err: any) {
+      setSpecs(specs.filter((spec) => spec._id !== specId));
+      showToast(createToast(ToastType.SUCCESS, "Spec deleted successfully"));
+    } catch (err: unknown) {
       showToast(mapApiErrorToToast(err));
-      console.error('Error deleting spec:', err);
+      console.error("Error deleting spec:", err);
     }
   };
 
@@ -238,31 +249,31 @@ export default function ProjectPage() {
   const getRoleBadgeColor = (role?: ProjectRole) => {
     switch (role) {
       case ProjectRole.OWNER:
-        return 'purple';
+        return "purple";
       case ProjectRole.EDITOR:
-        return 'blue';
+        return "blue";
       case ProjectRole.VIEWER:
-        return 'gray';
+        return "gray";
       default:
-        return 'gray';
+        return "gray";
     }
   };
 
   // Format date for display
   const formatDate = (dateString: string | Date) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
     });
   };
 
   const handleFileUpload = async (file: File) => {
     try {
       const uploadedFile = await filesApi.upload(params.id as string, file);
-      setFiles(prev => [uploadedFile, ...prev]);
-      showToast(createToast(ToastType.SUCCESS, 'File uploaded successfully'));
-    } catch (error: any) {
+      setFiles((prev) => [uploadedFile, ...prev]);
+      showToast(createToast(ToastType.SUCCESS, "File uploaded successfully"));
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     }
   };
@@ -270,49 +281,54 @@ export default function ProjectPage() {
   const handleDeleteFile = async (fileId: string) => {
     try {
       await filesApi.delete(params.id as string, fileId);
-      setFiles(prev => prev.filter(file => file._id !== fileId));
-      showToast(createToast(ToastType.SUCCESS, 'File deleted successfully'));
-    } catch (error: any) {
+      setFiles((prev) => prev.filter((file) => file._id !== fileId));
+      showToast(createToast(ToastType.SUCCESS, "File deleted successfully"));
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     }
   };
 
   const handleSearchUsers = async () => {
     if (!searchQuery.trim()) return;
-    
+
     try {
       setIsSearching(true);
-      const response = await fetch(`/api/users/search?query=${encodeURIComponent(searchQuery)}`, {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to search users');
-      }
-      
-      const data = await response.json();
-      
-      // Filter out users who already have access to the project and the current user
-      const filteredUsers = data.users.filter((searchUser: SearchUser) => 
-        !projectUsers.some(projectUser => projectUser.id === searchUser.id) &&
-        searchUser.id !== user?.id
+      const response = await fetch(
+        `/api/users/search?query=${encodeURIComponent(searchQuery)}`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
       );
-      
+
+      if (!response.ok) {
+        throw new Error("Failed to search users");
+      }
+
+      const data = await response.json();
+
+      // Filter out users who already have access to the project and the current user
+      const filteredUsers = data.users.filter(
+        (searchUser: SearchUser) =>
+          !projectUsers.some(
+            (projectUser) => projectUser.id === searchUser.id
+          ) && searchUser.id !== user?.id
+      );
+
       setSearchResults(filteredUsers);
     } catch (error) {
-      console.error('Error searching users:', error);
-      showToast(createToast(ToastType.ERROR, 'Failed to search users'));
+      console.error("Error searching users:", error);
+      showToast(createToast(ToastType.ERROR, "Failed to search users"));
     } finally {
       setIsSearching(false);
     }
   };
 
-  const handleUserSelect = (user: any) => {
+  const handleUserSelect = (user: SearchUser) => {
     setSelectedUser(user);
     setShowRoleSelector(true);
-    setSearchQuery('');
+    setSearchQuery("");
     setSearchResults([]);
   };
 
@@ -323,26 +339,31 @@ export default function ProjectPage() {
 
   const handleShareProject = async () => {
     if (!selectedUser || !project) return;
-    
+
     try {
       setActionLoading(true);
       const token = await getToken();
       if (!token) {
-        throw new Error('Failed to get authentication token');
+        throw new Error("Failed to get authentication token");
       }
-      
-      await projectsApi.share(project._id.toString(), selectedUser.id, selectedRole, token);
-      showToast(createToast(ToastType.SUCCESS, 'Project shared successfully'));
+
+      await projectsApi.share(
+        project._id.toString(),
+        selectedUser.id,
+        selectedRole,
+        token
+      );
+      showToast(createToast(ToastType.SUCCESS, "Project shared successfully"));
       setShowShareModal(false);
-      setSearchQuery('');
+      setSearchQuery("");
       setSearchResults([]);
       setSelectedUser(null);
       setSelectedRole(ProjectRole.VIEWER);
       setShowRoleSelector(false);
       setShowShareConfirmation(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       showToast(mapApiErrorToToast(err));
-      console.error('Error sharing project:', err);
+      console.error("Error sharing project:", err);
     } finally {
       setActionLoading(false);
     }
@@ -350,16 +371,16 @@ export default function ProjectPage() {
 
   const fetchProjectUsers = async () => {
     if (!project) return;
-    
+
     try {
       setLoadingUsers(true);
       const token = await getToken();
       if (!token) {
-        throw new Error('Failed to get authentication token');
+        throw new Error("Failed to get authentication token");
       }
       const users = await projectsApi.getUsers(project._id.toString(), token);
       setProjectUsers(users);
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setLoadingUsers(false);
@@ -368,17 +389,24 @@ export default function ProjectPage() {
 
   const handleUpdateUserRole = async (userId: string, newRole: ProjectRole) => {
     if (!project) return;
-    
+
     try {
       setActionLoading(true);
       const token = await getToken();
       if (!token) {
-        throw new Error('Failed to get authentication token');
+        throw new Error("Failed to get authentication token");
       }
-      await projectsApi.updateUserRole(project._id.toString(), userId, newRole, token);
-      showToast(createToast(ToastType.SUCCESS, 'User role updated successfully'));
+      await projectsApi.updateUserRole(
+        project._id.toString(),
+        userId,
+        newRole,
+        token
+      );
+      showToast(
+        createToast(ToastType.SUCCESS, "User role updated successfully")
+      );
       fetchProjectUsers(); // Refresh the users list
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setActionLoading(false);
@@ -387,19 +415,21 @@ export default function ProjectPage() {
 
   const handleRemoveUser = async (userId: string) => {
     if (!project) return;
-    
+
     try {
       setActionLoading(true);
       const token = await getToken();
       if (!token) {
-        throw new Error('Failed to get authentication token');
+        throw new Error("Failed to get authentication token");
       }
       await projectsApi.removeUser(project._id.toString(), userId, token);
-      showToast(createToast(ToastType.SUCCESS, 'User access removed successfully'));
+      showToast(
+        createToast(ToastType.SUCCESS, "User access removed successfully")
+      );
       fetchProjectUsers(); // Refresh the users list
       setShowRemoveConfirmation(false); // Close the confirmation modal
       setSelectedUser(null); // Clear the selected user
-    } catch (error: any) {
+    } catch (error: unknown) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setActionLoading(false);
@@ -444,7 +474,7 @@ export default function ProjectPage() {
       <div className="p-8 max-w-4xl mx-auto">
         <div className="bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 p-4 rounded-lg flex items-center">
           <ExclamationCircleIcon className="h-5 w-5 mr-2" />
-          <p>Project not found or you don't have access to it.</p>
+          <p>Project not found or you don&apos;t have access to it.</p>
         </div>
       </div>
     );
@@ -465,7 +495,7 @@ export default function ProjectPage() {
                 <span>Created: {formatDate(project.createdAt)}</span>
                 <span>Updated: {formatDate(project.updatedAt)}</span>
                 <Badge color={getRoleBadgeColor(userRole)}>
-                  {userRole ?? 'Member'}
+                  {userRole ?? "Member"}
                 </Badge>
               </div>
             </div>
@@ -478,14 +508,22 @@ export default function ProjectPage() {
             onClick={() => setShowFilesPopup(true)}
             className="flex items-center"
           >
-            <FolderPlusIcon className='h-4 w-4' />
+            <FolderPlusIcon className="h-4 w-4" />
           </Button>
           {userRole === ProjectRole.OWNER && (
             <>
-              <Button color="blue" size="sm" onClick={() => setShowEditModal(true)}>
+              <Button
+                color="blue"
+                size="sm"
+                onClick={() => setShowEditModal(true)}
+              >
                 <PencilIcon className="h-4 w-4" />
               </Button>
-              <Button color="red" size="sm" onClick={() => setShowDeleteModal(true)}>
+              <Button
+                color="red"
+                size="sm"
+                onClick={() => setShowDeleteModal(true)}
+              >
                 <TrashIcon className="h-4 w-4" />
               </Button>
               <div className="relative">
@@ -495,13 +533,19 @@ export default function ProjectPage() {
                 >
                   <UserPlusIcon className="h-4 w-4 mr-1" />
                   Share
-                  <ChevronDownIcon className={`h-4 w-4 ml-1 transition-transform ${showShareModal ? 'rotate-180' : ''}`} />
+                  <ChevronDownIcon
+                    className={`h-4 w-4 ml-1 transition-transform ${
+                      showShareModal ? "rotate-180" : ""
+                    }`}
+                  />
                 </div>
                 {showShareModal && (
                   <div className="absolute right-0 mt-2 w-96 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50">
                     <div className="p-4">
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Share Project</h3>
-                      
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                        Share Project
+                      </h3>
+
                       {/* search input */}
                       <TextInput
                         type="text"
@@ -515,7 +559,7 @@ export default function ProjectPage() {
                           }
                         }}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
+                          if (e.key === "Enter") {
                             e.preventDefault();
                             handleSearchUsers();
                           }
@@ -532,7 +576,9 @@ export default function ProjectPage() {
                             {isSearching ? (
                               <div className="flex items-center justify-center py-4">
                                 <Spinner size="sm" />
-                                <span className="ml-2 text-gray-500">Searching...</span>
+                                <span className="ml-2 text-gray-500">
+                                  Searching...
+                                </span>
                               </div>
                             ) : searchResults.length === 0 ? (
                               <div className="text-center py-4 text-gray-500">
@@ -546,9 +592,13 @@ export default function ProjectPage() {
                                   className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors rounded-lg"
                                 >
                                   <div className="flex items-center gap-3">
-                                    <img
+                                    <Image
                                       src={user.imageUrl}
-                                      alt={user.firstName || user.username || 'User'}
+                                      alt={
+                                        user.firstName ||
+                                        user.username ||
+                                        "User"
+                                      }
                                       className="w-8 h-8 rounded-full flex-shrink-0"
                                     />
                                     <div className="min-w-0">
@@ -572,17 +622,23 @@ export default function ProjectPage() {
                               <div className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                                 <div className="flex items-center justify-between">
                                   <div className="flex items-center space-x-3 min-w-0">
-                                    <img
+                                    <Image
                                       src={user.imageUrl}
-                                      alt={user.fullName || user.username || 'User'}
+                                      alt={
+                                        user.fullName || user.username || "User"
+                                      }
                                       className="w-8 h-8 rounded-full flex-shrink-0"
                                     />
                                     <div className="min-w-0">
                                       <div className="font-medium text-gray-900 dark:text-white truncate">
-                                        {user.fullName} <span className="text-gray-500">(you)</span>
+                                        {user.fullName}{" "}
+                                        <span className="text-gray-500">
+                                          (you)
+                                        </span>
                                       </div>
                                       <div className="text-sm text-gray-500 dark:text-gray-400 truncate">
-                                        {user.primaryEmailAddress?.emailAddress || ''}
+                                        {user.primaryEmailAddress
+                                          ?.emailAddress || ""}
                                       </div>
                                     </div>
                                   </div>
@@ -594,30 +650,44 @@ export default function ProjectPage() {
                                 </div>
                               </div>
                             )}
-                            
+
                             {/* Other Project Users */}
                             {projectUsers
-                              .filter(projectUser => projectUser.id !== user?.id)
+                              .filter(
+                                (projectUser) => projectUser.id !== user?.id
+                              )
                               .map((projectUser) => (
-                                <div key={projectUser.id} className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                                <div
+                                  key={projectUser.id}
+                                  className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"
+                                >
                                   <div className="flex items-center justify-between">
                                     <div className="flex items-center space-x-3 min-w-0">
-                                      <img
+                                      <Image
                                         src={projectUser.imageUrl}
-                                        alt={projectUser.firstName || projectUser.username || 'User'}
+                                        alt={
+                                          projectUser.firstName ||
+                                          projectUser.username ||
+                                          "User"
+                                        }
                                         className="w-8 h-8 rounded-full flex-shrink-0"
                                       />
                                       <div className="min-w-0">
                                         <div className="font-medium text-gray-900 dark:text-white truncate">
-                                          {projectUser.firstName} {projectUser.lastName}
+                                          {projectUser.firstName}{" "}
+                                          {projectUser.lastName}
                                         </div>
                                         <div className="text-sm text-gray-500 dark:text-gray-400 truncate max-w-[200px]">
-                                          {projectUser.emailAddresses[0]?.emailAddress}
+                                          {
+                                            projectUser.emailAddresses[0]
+                                              ?.emailAddress
+                                          }
                                         </div>
                                       </div>
                                     </div>
                                     <div className="flex items-center space-x-2 ml-4">
-                                      {projectUser.role === ProjectRole.OWNER ? (
+                                      {projectUser.role ===
+                                      ProjectRole.OWNER ? (
                                         <span className="text-sm font-medium text-purple-600 dark:text-purple-400">
                                           Owner
                                         </span>
@@ -625,23 +695,40 @@ export default function ProjectPage() {
                                         <Dropdown
                                           label={
                                             <span className="text-sm text-gray-600 dark:text-gray-300">
-                                              {projectUser.role === ProjectRole.EDITOR ? 'Editor' : 'Viewer'}
+                                              {projectUser.role ===
+                                              ProjectRole.EDITOR
+                                                ? "Editor"
+                                                : "Viewer"}
                                             </span>
                                           }
                                           dismissOnClick={true}
                                         >
-                                          <Dropdown.Item onClick={() => handleUpdateUserRole(projectUser.id, ProjectRole.VIEWER)}>
+                                          <Dropdown.Item
+                                            onClick={() =>
+                                              handleUpdateUserRole(
+                                                projectUser.id,
+                                                ProjectRole.VIEWER
+                                              )
+                                            }
+                                          >
                                             Change to Viewer
                                           </Dropdown.Item>
-                                          <Dropdown.Item onClick={() => handleUpdateUserRole(projectUser.id, ProjectRole.EDITOR)}>
+                                          <Dropdown.Item
+                                            onClick={() =>
+                                              handleUpdateUserRole(
+                                                projectUser.id,
+                                                ProjectRole.EDITOR
+                                              )
+                                            }
+                                          >
                                             Change to Editor
                                           </Dropdown.Item>
                                           <Dropdown.Divider />
-                                          <Dropdown.Item 
+                                          <Dropdown.Item
                                             onClick={() => {
                                               setSelectedUser(projectUser);
                                               setShowRemoveConfirmation(true);
-                                            }} 
+                                            }}
                                             className="text-red-600 dark:text-red-400"
                                           >
                                             Remove Access
@@ -680,12 +767,16 @@ export default function ProjectPage() {
         {/* Specs Table */}
         <div>
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Specifications</h2>
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+              Specifications
+            </h2>
             {userRole !== ProjectRole.VIEWER && (
-              <Button 
-                color="blue" 
+              <Button
+                color="blue"
                 size="sm"
-                onClick={() => router.push(`/projects/${project._id}/specs/new`)}
+                onClick={() =>
+                  router.push(`/projects/${project._id}/specs/new`)
+                }
               >
                 <PlusIcon className="h-4 w-4 mr-2" />
                 New Spec
@@ -695,8 +786,12 @@ export default function ProjectPage() {
           <SpecTable
             specs={specs}
             projectId={project._id.toString()}
-            onSpecUpdate={userRole !== ProjectRole.VIEWER ? handleEditSpec : () => {}}
-            onSpecDelete={userRole !== ProjectRole.VIEWER ? handleDeleteSpec : () => {}}
+            onSpecUpdate={
+              userRole !== ProjectRole.VIEWER ? handleEditSpec : () => {}
+            }
+            onSpecDelete={
+              userRole !== ProjectRole.VIEWER ? handleDeleteSpec : () => {}
+            }
             onSpecSelect={handleSpecSelect}
             isViewer={userRole === ProjectRole.VIEWER}
           />
@@ -710,8 +805,12 @@ export default function ProjectPage() {
           projectId={project._id.toString()}
           show={showSpecPanel}
           onClose={handleSpecPanelClose}
-          onSpecUpdate={userRole !== ProjectRole.VIEWER ? handleEditSpec : () => {}}
-          onSpecDelete={userRole !== ProjectRole.VIEWER ? handleDeleteSpec : () => {}}
+          onSpecUpdate={
+            userRole !== ProjectRole.VIEWER ? handleEditSpec : () => {}
+          }
+          onSpecDelete={
+            userRole !== ProjectRole.VIEWER ? handleDeleteSpec : () => {}
+          }
           isViewer={userRole === ProjectRole.VIEWER}
         />
       )}
@@ -731,10 +830,7 @@ export default function ProjectPage() {
       <Modal show={showEditModal} onClose={() => setShowEditModal(false)}>
         <Modal.Header>Edit Project</Modal.Header>
         <Modal.Body>
-          <ProjectForm
-            initialData={project}
-            onSubmit={handleUpdateProject}
-          />
+          <ProjectForm initialData={project} onSubmit={handleUpdateProject} />
         </Modal.Body>
         <Modal.Footer>
           <Button form="projectForm" type="submit" color="blue">
@@ -747,14 +843,20 @@ export default function ProjectPage() {
       </Modal>
 
       {/* Role Selection Modal */}
-      <Modal show={showRoleSelector} onClose={() => setShowRoleSelector(false)} size="sm">
+      <Modal
+        show={showRoleSelector}
+        onClose={() => setShowRoleSelector(false)}
+        size="sm"
+      >
         <Modal.Header>Select Access Level</Modal.Header>
         <Modal.Body>
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
-              <img
-                src={selectedUser?.imageUrl}
-                alt={selectedUser?.firstName || selectedUser?.username}
+              <Image
+                src={selectedUser?.imageUrl || "/default-image.png"}
+                alt={
+                  selectedUser?.firstName || selectedUser?.username || "User"
+                }
                 className="w-10 h-10 rounded-full"
               />
               <div>
@@ -810,14 +912,20 @@ export default function ProjectPage() {
       </Modal>
 
       {/* Share Confirmation Modal */}
-      <Modal show={showShareConfirmation} onClose={() => setShowShareConfirmation(false)} size="sm">
+      <Modal
+        show={showShareConfirmation}
+        onClose={() => setShowShareConfirmation(false)}
+        size="sm"
+      >
         <Modal.Header>Confirm Share</Modal.Header>
         <Modal.Body>
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
-              <img
-                src={selectedUser?.imageUrl}
-                alt={selectedUser?.firstName || selectedUser?.username}
+              <Image
+                src={selectedUser?.imageUrl || "/default-image.png"}
+                alt={
+                  selectedUser?.firstName || selectedUser?.username || "User"
+                }
                 className="w-10 h-10 rounded-full"
               />
               <div>
@@ -831,7 +939,9 @@ export default function ProjectPage() {
             </div>
             <div className="text-center">
               <p className="text-gray-700 dark:text-gray-300">
-                Are you sure you want to give {selectedUser?.firstName} {selectedUser?.lastName} {selectedRole.toLowerCase()} access to this project?
+                Are you sure you want to give {selectedUser?.firstName}{" "}
+                {selectedUser?.lastName} {selectedRole.toLowerCase()} access to
+                this project?
               </p>
             </div>
           </div>
@@ -848,7 +958,7 @@ export default function ProjectPage() {
                 Sharing...
               </>
             ) : (
-              'Confirm Share'
+              "Confirm Share"
             )}
           </Button>
           <Button color="gray" onClick={() => setShowShareConfirmation(false)}>
@@ -858,14 +968,20 @@ export default function ProjectPage() {
       </Modal>
 
       {/* Remove Access Confirmation Modal */}
-      <Modal show={showRemoveConfirmation} onClose={() => setShowRemoveConfirmation(false)} size="sm">
+      <Modal
+        show={showRemoveConfirmation}
+        onClose={() => setShowRemoveConfirmation(false)}
+        size="sm"
+      >
         <Modal.Header>Remove Access</Modal.Header>
         <Modal.Body>
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
-              <img
-                src={selectedUser?.imageUrl}
-                alt={selectedUser?.firstName || selectedUser?.username}
+              <Image
+                src={selectedUser?.imageUrl || "/default-image.png"}
+                alt={
+                  selectedUser?.firstName || selectedUser?.username || "User"
+                }
                 className="w-10 h-10 rounded-full"
               />
               <div>
@@ -879,7 +995,8 @@ export default function ProjectPage() {
             </div>
             <div className="text-center">
               <p className="text-gray-700 dark:text-gray-300">
-                Are you sure you want to remove {selectedUser?.firstName} {selectedUser?.lastName}'s access to this project?
+                Are you sure you want to remove {selectedUser?.firstName}{" "}
+                {selectedUser?.lastName}&apos;s access to this project?
               </p>
             </div>
           </div>
@@ -887,7 +1004,9 @@ export default function ProjectPage() {
         <Modal.Footer>
           <Button
             color="red"
-            onClick={() => handleRemoveUser(selectedUser?.id)}
+            onClick={() =>
+              selectedUser?.id && handleRemoveUser(selectedUser.id)
+            }
             disabled={actionLoading}
           >
             {actionLoading ? (
@@ -896,7 +1015,7 @@ export default function ProjectPage() {
                 Removing...
               </>
             ) : (
-              'Remove Access'
+              "Remove Access"
             )}
           </Button>
           <Button color="gray" onClick={() => setShowRemoveConfirmation(false)}>

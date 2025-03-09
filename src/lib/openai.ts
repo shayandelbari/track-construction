@@ -5,14 +5,14 @@ import { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 if (!GEMINI_API_KEY) {
-  throw new Error('Please define the GEMINI_API_KEY environment variable');
+  throw new Error("Please define the GEMINI_API_KEY environment variable");
 }
 
 const client = new OpenAI({
   apiKey: GEMINI_API_KEY,
   baseURL: aiConfig.baseUrl,
   defaultHeaders: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
 });
 
@@ -54,9 +54,13 @@ export const generateProject = async (prompt: string): Promise<Project> => {
     }
 
     return JSON.parse(content) as Project;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error calling Gemini API:", error);
-    throw new Error(error.message || "Failed to generate project");
+    if (error instanceof Error) {
+      throw new Error(error.message);
+    } else {
+      throw new Error("Failed to generate project");
+    }
   }
 };
 
@@ -83,8 +87,12 @@ export const generateProjectSpecs = async (
     }
 
     return JSON.parse(content) as SpecsResponse;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error calling Gemini API:", error);
-    throw new Error(error.message || "Failed to generate project specifications");
+    throw new Error(
+      error instanceof Error
+        ? error.message
+        : "Failed to generate project specifications"
+    );
   }
 };

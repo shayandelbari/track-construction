@@ -1,18 +1,15 @@
-// Toast utility for use across the application
-import { Toast } from 'flowbite-react';
-
 // Toast types
 export enum ToastType {
-  SUCCESS = 'success',
-  ERROR = 'error',
-  WARNING = 'warning',
-  INFO = 'info'
+  SUCCESS = "success",
+  ERROR = "error",
+  WARNING = "warning",
+  INFO = "info",
 }
 
 // Toast options (for future extension)
 interface ToastOptions {
   timeout?: number;
-  position?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
+  position?: "top-right" | "top-left" | "bottom-right" | "bottom-left";
 }
 
 // Toast message data
@@ -38,7 +35,7 @@ export function createToast(
     title: title || getDefaultTitle(type),
     message,
     timestamp: new Date(),
-    timeout: options?.timeout || 5000 // Default 5 seconds
+    timeout: options?.timeout || 5000, // Default 5 seconds
   };
 }
 
@@ -46,25 +43,28 @@ export function createToast(
 function getDefaultTitle(type: ToastType): string {
   switch (type) {
     case ToastType.SUCCESS:
-      return 'Success';
+      return "Success";
     case ToastType.ERROR:
-      return 'Error';
+      return "Error";
     case ToastType.WARNING:
-      return 'Warning';
+      return "Warning";
     case ToastType.INFO:
-      return 'Information';
+      return "Information";
     default:
-      return 'Notification';
+      return "Notification";
   }
 }
 
 // Map API errors to user-friendly toast messages
-export function mapApiErrorToToast(error: any): ToastMessage {
-  const errorMessage = error?.error || error?.message || 'An unexpected error occurred. Please try again.';
-  
-  return createToast(
-    ToastType.ERROR,
-    errorMessage,
-    'Error'
-  );
+export function mapApiErrorToToast(error: unknown): ToastMessage {
+  const errorMessage =
+    (error && typeof error === "object" && "error" in error
+      ? (error as { error: string }).error
+      : undefined) ||
+    (error && typeof error === "object" && "message" in error
+      ? (error as { message: string }).message
+      : undefined) ||
+    "An unexpected error occurred. Please try again.";
+
+  return createToast(ToastType.ERROR, errorMessage, "Error");
 }
