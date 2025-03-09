@@ -106,7 +106,7 @@ export default function SpecTable({
           <Table.Head>
             <Table.HeadCell className="w-1/5">Name</Table.HeadCell>
             <Table.HeadCell className="w-1/6">Location</Table.HeadCell>
-            <Table.HeadCell className="w-1/4">Description</Table.HeadCell>
+            <Table.HeadCell className="w-1/4">Decison</Table.HeadCell>
             <Table.HeadCell className="w-1/8">Category</Table.HeadCell>
             <Table.HeadCell className="w-1/8">Status</Table.HeadCell>
             <Table.HeadCell className="w-1/8">Due Date</Table.HeadCell>

@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useRef } from 'react';
-import { Button, Spinner, Badge, Textarea, Avatar } from 'flowbite-react';
-import { 
-  XMarkIcon, 
-  TagIcon, 
-  MapPinIcon, 
+import { useEffect, useState, useRef } from "react";
+import { Button, Spinner, Badge, Textarea, Avatar, Tabs } from "flowbite-react";
+import {
+  XMarkIcon,
+  TagIcon,
+  MapPinIcon,
   CalendarIcon,
   ArrowsPointingInIcon,
   ArrowsPointingOutIcon,
@@ -16,19 +16,19 @@ import {
   ArrowUpTrayIcon,
   PhotoIcon,
   DocumentIcon,
-  EyeIcon
-} from '@heroicons/react/24/outline';
-import { IProjectSpec, IProjectFile, DiscussionItem } from '@/types/api-types';
-import { useToast } from './ToastContainer';
-import { mapApiErrorToToast, ToastType, createToast } from '@/lib/toasts';
-import { commentsApi } from '@/lib/api/index';
-import { specsApi, filesApi } from '@/lib/api';
-import { usersApi } from '@/lib/api/users';
-import { useAuth } from '@clerk/nextjs';
-import { formatDistanceToNow, format, isAfter, subDays } from 'date-fns';
-import { useRouter } from 'next/navigation';
-import { ConfirmationModal } from '@/components';
-import FilePreview from './FilePreview';
+  EyeIcon,
+} from "@heroicons/react/24/outline";
+import { IProjectSpec, IProjectFile, DiscussionItem } from "@/types/api-types";
+import { useToast } from "./ToastContainer";
+import { mapApiErrorToToast, ToastType, createToast } from "@/lib/toasts";
+import { commentsApi } from "@/lib/api/index";
+import { specsApi, filesApi } from "@/lib/api";
+import { usersApi } from "@/lib/api/users";
+import { useAuth } from "@clerk/nextjs";
+import { formatDistanceToNow, format, isAfter, subDays } from "date-fns";
+import { useRouter } from "next/navigation";
+import { ConfirmationModal } from "@/components";
+import FilePreview from "./FilePreview";
 
 interface SpecPanelProps {
   readonly spec: IProjectSpec;
@@ -40,26 +40,28 @@ interface SpecPanelProps {
   readonly isViewer?: boolean;
 }
 
-export default function SpecPanel({ 
-  spec, 
-  projectId, 
-  show, 
+export default function SpecPanel({
+  spec,
+  projectId,
+  show,
   onClose,
   onSpecUpdate,
   onSpecDelete,
-  isViewer = false 
+  isViewer = false,
 }: SpecPanelProps) {
   const [discussionItems, setDiscussionItems] = useState<DiscussionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFullScreen, setIsFullScreen] = useState(false);
-  const [newComment, setNewComment] = useState('');
+  const [newComment, setNewComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
-  const [editedContent, setEditedContent] = useState('');
+  const [editedContent, setEditedContent] = useState("");
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState<DiscussionItem | null>(null);
   const [showSpecDeleteModal, setShowSpecDeleteModal] = useState(false);
-  const [textFileContents, setTextFileContents] = useState<Record<string, string>>({});
+  const [textFileContents, setTextFileContents] = useState<
+    Record<string, string>
+  >({});
   const { userId } = useAuth();
   const { showToast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
@@ -67,6 +69,7 @@ export default function SpecPanel({
   const router = useRouter();
   const [selectedFile, setSelectedFile] = useState<IProjectFile | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  const [activeTab, setActiveTab] = useState('decision');
 
   useEffect(() => {
     if (show) {
@@ -82,34 +85,37 @@ export default function SpecPanel({
       setLoading(true);
       const [commentsData, filesData] = await Promise.all([
         commentsApi.getAll(spec._id),
-        filesApi.getAll(projectId, spec._id)
+        filesApi.getAll(projectId, spec._id),
       ]);
 
       // Get unique user IDs from comments
-      const userIds = [...new Set(commentsData.map(comment => comment.userId))];
+      const userIds = [
+        ...new Set(commentsData.map((comment) => comment.userId)),
+      ];
       const users = await usersApi.getUsers(userIds);
 
       // Convert comments to discussion items
-      const commentItems: DiscussionItem[] = commentsData.map(comment => ({
-        type: 'comment',
+      const commentItems: DiscussionItem[] = commentsData.map((comment) => ({
+        type: "comment",
         _id: comment._id,
         createdAt: comment.createdAt,
         content: comment.content,
         userId: comment.userId,
-        user: users.find(user => user.id === comment.userId)
+        user: users.find((user) => user.id === comment.userId),
       }));
 
       // Convert files to discussion items
-      const fileItems: DiscussionItem[] = filesData.map(file => ({
-        type: 'file',
+      const fileItems: DiscussionItem[] = filesData.map((file) => ({
+        type: "file",
         _id: file._id,
         createdAt: file.uploadedAt,
-        file: file
+        file: file,
       }));
 
       // Combine and sort all items by date (newest first)
-      const allItems = [...commentItems, ...fileItems].sort((a, b) => 
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      const allItems = [...commentItems, ...fileItems].sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
 
       setDiscussionItems(allItems);
@@ -122,36 +128,36 @@ export default function SpecPanel({
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
-      case 'completed':
-        return 'success';
-      case 'in_progress':
-        return 'info';
-      case 'blocked':
-        return 'failure';
-      case 'pending':
-        return 'warning';
+      case "completed":
+        return "success";
+      case "in_progress":
+        return "info";
+      case "blocked":
+        return "failure";
+      case "pending":
+        return "warning";
       default:
-        return 'default';
+        return "default";
     }
   };
 
   const formatDate = (date: string | Date) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
+    return new Date(date).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
     });
   };
 
   const formatCommentDate = (date: string | Date) => {
     const commentDate = new Date(date);
     const thirtyDaysAgo = subDays(new Date(), 30);
-    
+
     if (isAfter(commentDate, thirtyDaysAgo)) {
       return formatDistanceToNow(commentDate, { addSuffix: true });
     }
-    
-    return format(commentDate, 'MMM d, yyyy');
+
+    return format(commentDate, "MMM d, yyyy");
   };
 
   const handleSubmitComment = async () => {
@@ -160,24 +166,24 @@ export default function SpecPanel({
     try {
       setIsSubmitting(true);
       const comment = await commentsApi.create(spec._id, newComment.trim());
-      
+
       if (!comment) {
-        throw new Error('Failed to add comment');
+        throw new Error("Failed to add comment");
       }
 
       const userData = await usersApi.getUser(comment.userId);
       const newItem: DiscussionItem = {
-        type: 'comment',
+        type: "comment",
         _id: comment._id,
         createdAt: comment.createdAt,
         content: comment.content,
         userId: comment.userId,
-        user: userData
+        user: userData,
       };
 
-      setDiscussionItems(prev => [newItem, ...prev]);
-      setNewComment('');
-      showToast(createToast(ToastType.SUCCESS, 'Comment added successfully'));
+      setDiscussionItems((prev) => [newItem, ...prev]);
+      setNewComment("");
+      showToast(createToast(ToastType.SUCCESS, "Comment added successfully"));
     } catch (error: any) {
       showToast(mapApiErrorToToast(error));
     } finally {
@@ -186,11 +192,11 @@ export default function SpecPanel({
   };
 
   const handleEditComment = async (commentId: string) => {
-    const comment = discussionItems.find(c => c._id === commentId);
+    const comment = discussionItems.find((c) => c._id === commentId);
     if (!comment) return;
-    
+
     setEditingCommentId(commentId);
-    setEditedContent(comment.content ?? '');
+    setEditedContent(comment.content ?? "");
   };
 
   const handleSaveEdit = async (commentId: string) => {
@@ -198,23 +204,27 @@ export default function SpecPanel({
 
     try {
       setIsSubmitting(true);
-      const updatedComment = await commentsApi.update(spec._id, commentId, editedContent.trim());
-      
+      const updatedComment = await commentsApi.update(
+        spec._id,
+        commentId,
+        editedContent.trim()
+      );
+
       if (!updatedComment) {
-        throw new Error('Failed to update comment');
+        throw new Error("Failed to update comment");
       }
 
-      setDiscussionItems(prev => prev.map(item => 
-        item._id === commentId 
-          ? { ...item, content: editedContent }
-          : item
-      ));
+      setDiscussionItems((prev) =>
+        prev.map((item) =>
+          item._id === commentId ? { ...item, content: editedContent } : item
+        )
+      );
       setEditingCommentId(null);
-      setEditedContent('');
-      showToast(createToast(ToastType.SUCCESS, 'Comment updated successfully'));
+      setEditedContent("");
+      showToast(createToast(ToastType.SUCCESS, "Comment updated successfully"));
     } catch (error: any) {
       showToast(mapApiErrorToToast(error));
-      console.error('Error updating comment:', error);
+      console.error("Error updating comment:", error);
     } finally {
       setIsSubmitting(false);
     }
@@ -225,16 +235,25 @@ export default function SpecPanel({
 
     try {
       setIsSubmitting(true);
-      if (selectedItem.type === 'comment') {
+      if (selectedItem.type === "comment") {
         await commentsApi.delete(spec._id, selectedItem._id);
       } else {
         await filesApi.delete(projectId, selectedItem._id);
       }
-      
-      setDiscussionItems(prev => prev.filter(item => item._id !== selectedItem._id));
+
+      setDiscussionItems((prev) =>
+        prev.filter((item) => item._id !== selectedItem._id)
+      );
       setShowDeleteModal(false);
       setSelectedItem(null);
-      showToast(createToast(ToastType.SUCCESS, `${selectedItem.type === 'comment' ? 'Comment' : 'File'} deleted successfully`));
+      showToast(
+        createToast(
+          ToastType.SUCCESS,
+          `${
+            selectedItem.type === "comment" ? "Comment" : "File"
+          } deleted successfully`
+        )
+      );
     } catch (error: any) {
       showToast(mapApiErrorToToast(error));
     } finally {
@@ -242,29 +261,31 @@ export default function SpecPanel({
     }
   };
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
     try {
       setIsUploading(true);
       const uploadedFile = await filesApi.upload(projectId, file, spec._id);
-      
+
       const newItem: DiscussionItem = {
-        type: 'file',
+        type: "file",
         _id: uploadedFile._id,
         createdAt: uploadedFile.uploadedAt,
-        file: uploadedFile
+        file: uploadedFile,
       };
 
-      setDiscussionItems(prev => [newItem, ...prev]);
-      showToast(createToast(ToastType.SUCCESS, 'File uploaded successfully'));
+      setDiscussionItems((prev) => [newItem, ...prev]);
+      showToast(createToast(ToastType.SUCCESS, "File uploaded successfully"));
     } catch (error: any) {
       showToast(mapApiErrorToToast(error));
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+        fileInputRef.current.value = "";
       }
     }
   };
@@ -282,7 +303,9 @@ export default function SpecPanel({
     try {
       setIsSubmitting(true);
       await specsApi.delete(projectId, spec._id);
-      showToast(createToast(ToastType.SUCCESS, 'Specification deleted successfully'));
+      showToast(
+        createToast(ToastType.SUCCESS, "Specification deleted successfully")
+      );
       if (onSpecDelete) {
         onSpecDelete(spec._id);
       }
@@ -299,24 +322,26 @@ export default function SpecPanel({
     try {
       const response = await fetch(fileUrl);
       const text = await response.text();
-      setTextFileContents(prev => ({
+      setTextFileContents((prev) => ({
         ...prev,
-        [fileId]: text
+        [fileId]: text,
       }));
     } catch (error) {
-      console.error('Error loading text file:', error);
+      console.error("Error loading text file:", error);
     }
   };
 
   useEffect(() => {
     // Load text content for text files when discussion items change
-    discussionItems.forEach(item => {
-      if (item.type === 'file' && 
-          item.file && 
-          (item.file.fileType === 'text/plain' || 
-           item.file.fileType === 'text/markdown' ||
-           item.file.fileType === 'text/csv') &&
-          !textFileContents[item.file._id]) {
+    discussionItems.forEach((item) => {
+      if (
+        item.type === "file" &&
+        item.file &&
+        (item.file.fileType === "text/plain" ||
+          item.file.fileType === "text/markdown" ||
+          item.file.fileType === "text/csv") &&
+        !textFileContents[item.file._id]
+      ) {
         loadTextFileContent(item.file.fileUrl, item.file._id);
       }
     });
@@ -325,19 +350,19 @@ export default function SpecPanel({
   if (!show) return null;
 
   const renderDiscussionItem = (item: DiscussionItem) => {
-    if (item.type === 'comment') {
+    if (item.type === "comment") {
       return (
         <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
           <div className="flex justify-between items-start mb-3">
             <div className="flex items-center space-x-3">
               <Avatar
                 img={item.user?.imageUrl}
-                alt={item.user?.fullName ?? 'User'}
+                alt={item.user?.fullName ?? "User"}
                 rounded
                 size="sm"
               />
               <span className="text-base font-medium text-gray-900 dark:text-white">
-                {item.user?.fullName ?? 'Anonymous User'}
+                {item.user?.fullName ?? "Anonymous User"}
               </span>
             </div>
             <div className="flex items-center space-x-2">
@@ -383,7 +408,7 @@ export default function SpecPanel({
                   size="sm"
                   onClick={() => {
                     setEditingCommentId(null);
-                    setEditedContent('');
+                    setEditedContent("");
                   }}
                 >
                   Cancel
@@ -397,7 +422,7 @@ export default function SpecPanel({
                   {isSubmitting ? (
                     <Spinner size="sm" className="mr-2" />
                   ) : (
-                    'Save'
+                    "Save"
                   )}
                 </Button>
               </div>
@@ -412,18 +437,18 @@ export default function SpecPanel({
     }
 
     // File item
-    if (item.type === 'file' && item.file) {
+    if (item.type === "file" && item.file) {
       return (
         <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
           <div className="flex flex-col space-y-3">
             <div className="flex justify-between items-start">
               <div className="flex items-center space-x-3">
-                {item.file.fileType?.startsWith('image/') ? (
+                {item.file.fileType?.startsWith("image/") ? (
                   <PhotoIcon className="h-5 w-5 text-blue-500" />
                 ) : (
                   <DocumentIcon className="h-5 w-5 text-gray-500" />
                 )}
-                <a 
+                <a
                   href={item.file.fileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -460,12 +485,9 @@ export default function SpecPanel({
                 )}
               </div>
             </div>
-            
+
             {/* Inline Preview */}
-            <FilePreview
-              file={item.file}
-              className="mt-2"
-            />
+            <FilePreview file={item.file} className="mt-2" />
           </div>
         </div>
       );
@@ -477,27 +499,31 @@ export default function SpecPanel({
   return (
     <>
       {/* Backdrop for closing when clicking outside */}
-      <button 
-        className={`fixed inset-0 ${isFullScreen ? 'bg-black/20 backdrop-blur-sm' : ''} z-40 border-0 bg-transparent`}
+      <button
+        className={`fixed inset-0 ${
+          isFullScreen ? "bg-black/20 backdrop-blur-sm" : ""
+        } z-40 border-0 bg-transparent`}
         onClick={onClose}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
+          if (e.key === "Enter" || e.key === " ") {
             onClose();
           }
         }}
         aria-label="Close panel"
       />
-      
+
       {/* Main panel */}
-      <div 
+      <div
         className={`fixed transition-all duration-300 ease-in-out ${
-          isFullScreen 
-            ? 'inset-4 z-50 rounded-xl flex justify-center' 
-            : 'inset-y-4 right-4 w-[600px] rounded-l-xl'
+          isFullScreen
+            ? "inset-4 z-50 rounded-xl flex justify-center"
+            : "inset-y-4 right-4 w-[600px] rounded-l-xl"
         } bg-white dark:bg-gray-800 shadow-2xl z-50`}
       >
-        <div 
-          className={`h-full flex flex-col rounded-xl overflow-hidden ${isFullScreen ? 'w-full max-w-5xl' : 'w-full'}`}
+        <div
+          className={`h-full flex flex-col rounded-xl overflow-hidden ${
+            isFullScreen ? "w-full max-w-5xl" : "w-full"
+          }`}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -557,151 +583,154 @@ export default function SpecPanel({
 
           {/* Content */}
           <div className="flex-1 overflow-y-auto">
-            {/* Metadata Section */}
-            <div className="px-8 py-6 border-b dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
-              {/* Category/Tag Row */}
-              <div className="flex items-center space-x-4 py-3">
-                <TagIcon className="h-6 w-6 text-gray-400" />
-                <div className="px-4 py-2 rounded-lg bg-gray-100 dark:bg-gray-700 text-sm font-medium">
-                  {spec.tag}
+            {/* Metadata and Insights Section */}
+            <div className="grid grid-cols-2 gap-6 px-8 py-6">
+              {/* Metadata Section */}
+              <div>
+                {/* Category/Tag Row */}
+                <div className="flex items-center space-x-4 py-3">
+                  <TagIcon className="h-6 w-6 text-gray-400" />
+                  <Badge className="px-4 py-2 text-sm" color="gray" size="lg">
+                    {spec.tag}
+                  </Badge>
+                </div>
+
+                {/* Status Row */}
+                <div className="flex items-center space-x-4 py-3">
+                  <ClipboardDocumentCheckIcon className="h-6 w-6 text-gray-400" />
+                  <Badge
+                    color={getStatusColor(spec.status)}
+                    className="px-4 py-2 text-sm"
+                    size="lg"
+                  >
+                    {spec.status.charAt(0).toUpperCase() + spec.status.slice(1).replace("_", " ")}
+                  </Badge>
+                </div>
+
+                {/* Due Date Row */}
+                <div className="flex items-center space-x-4 py-3">
+                  <CalendarIcon className="h-6 w-6 text-gray-400" />
+                  <span className="text-sm text-gray-600 dark:text-gray-300">
+                    {spec.dueDate ? formatDate(spec.dueDate) : "No due date"}
+                  </span>
+                </div>
+
+                {/* Location Row */}
+                <div className="flex items-center space-x-4 py-3">
+                  <MapPinIcon className="h-6 w-6 text-gray-400" />
+                  <span className="text-sm text-gray-600 dark:text-gray-300">
+                    {spec.location}
+                  </span>
                 </div>
               </div>
 
-              {/* Status Row */}
-              <div className="flex items-center space-x-4 py-3">
-                <ClipboardDocumentCheckIcon className="h-6 w-6 text-gray-400" />
-                <Badge 
-                  color={getStatusColor(spec.status)} 
-                  className="px-4 py-2 text-sm"
-                  size="lg"
-                >
-                  {spec.status.charAt(0).toUpperCase() + spec.status.slice(1).replace('_', ' ')}
-                </Badge>
-              </div>
-
-              {/* Due Date Row */}
-              <div className="flex items-center space-x-4 py-3">
-                <CalendarIcon className="h-6 w-6 text-gray-400" />
-                <span className="text-sm text-gray-600 dark:text-gray-300">
-                  {spec.dueDate ? formatDate(spec.dueDate) : 'No due date'}
-                </span>
-              </div>
-
-              {/* Location Row */}
-              <div className="flex items-center space-x-4 py-3">
-                <MapPinIcon className="h-6 w-6 text-gray-400" />
-                <span className="text-sm text-gray-600 dark:text-gray-300">
-                  {spec.location}
-                </span>
-              </div>
-            </div>
-
-            {/* Spec Details */}
-            <div className="px-8 py-6 border-b dark:border-gray-700">
-              <div className="space-y-8">
-                <div>
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Description</h3>
+              {/* Insights Section */}
+              {spec.insights && (
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Insights</h3>
                   <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-                    {spec.description}
+                    {spec.insights}
                   </div>
-                </div>
-                {spec.insights && (
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Insights</h3>
-                    <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-                      {spec.insights}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Discussion Board */}
-            <div className="px-8 py-6 relative">
-              {loading && (
-                <div className="absolute top-6 right-8 z-10">
-                  <Spinner size="xs" />
                 </div>
               )}
-              <div className="space-y-6">
-                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Discussion</h3>
-                
-                {/* Input Area - Moved to top */}
-                <div className="pb-6 border-b dark:border-gray-700">
-                  <div className="flex space-x-3">
-                    <div className="flex-1 relative">
-                      <Textarea
-                        value={newComment}
-                        onChange={(e) => setNewComment(e.target.value)}
-                        placeholder="Write a comment..."
-                        rows={3}
-                        className="block w-full"
-                      />
-                    </div>
-                    <div className="flex flex-col space-y-2">
-                      <Button
-                        color="blue"
-                        size="sm"
-                        onClick={handleSubmitComment}
-                        disabled={isSubmitting || !newComment.trim()}
-                        className="px-4"
-                      >
-                        {isSubmitting ? (
-                          <Spinner size="sm" className="mr-2" />
-                        ) : (
-                          <PaperAirplaneIcon className="h-5 w-5" />
-                        )}
-                      </Button>
-                      {!isViewer && (
-                        <div>
-                          <input
-                            type="file"
-                            ref={fileInputRef}
-                            onChange={handleFileUpload}
-                            className="hidden"
-                            accept={[
-                              'image/*',
-                              '.pdf',
-                              '.doc',
-                              '.docx',
-                              '.xls',
-                              '.xlsx',
-                              '.txt',
-                              '.csv',
-                              '.md',
-                              '.zip',
-                              '.rar',
-                              '.7z'
-                            ].join(',')}
-                          />
-                          <Button
-                            color="gray"
-                            size="sm"
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={isUploading}
-                            className="px-4"
-                          >
-                            {isUploading ? (
-                              <Spinner size="sm" className="mr-2" />
-                            ) : (
-                              <ArrowUpTrayIcon className="h-5 w-5" />
+            </div>
+
+            {/* Tabbed Content */}
+            <div className="[&_button]:border-b-0 [&_button]:focus:outline-none [&_button]:focus:ring-0">
+              <Tabs aria-label="Specification tabs">
+                <Tabs.Item active={activeTab === 'decision'} title="Decision" onClick={() => setActiveTab('decision')}>
+                  <div className="px-8 py-6">
+                    {spec.description ? (
+                      <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
+                        {spec.description}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                        No decision has been made yet.
+                      </div>
+                    )}
+                  </div>
+                </Tabs.Item>
+                <Tabs.Item active={activeTab === 'discussion'} title="Discussion" onClick={() => setActiveTab('discussion')}>
+                  <div className="px-8 py-6">
+                    <div className="space-y-6">
+                      {/* Input Area */}
+                      <div className="pb-6">
+                        <div className="flex space-x-3">
+                          <div className="flex-1 relative">
+                            <Textarea
+                              value={newComment}
+                              onChange={(e) => setNewComment(e.target.value)}
+                              placeholder="Write a comment..."
+                              rows={3}
+                              className="block w-full"
+                            />
+                          </div>
+                          <div className="flex flex-col space-y-2">
+                            <Button
+                              color="blue"
+                              size="sm"
+                              onClick={handleSubmitComment}
+                              disabled={isSubmitting || !newComment.trim()}
+                              className="px-4"
+                            >
+                              {isSubmitting ? (
+                                <Spinner size="sm" className="mr-2" />
+                              ) : (
+                                <PaperAirplaneIcon className="h-5 w-5" />
+                              )}
+                            </Button>
+                            {!isViewer && (
+                              <div>
+                                <input
+                                  type="file"
+                                  ref={fileInputRef}
+                                  onChange={handleFileUpload}
+                                  className="hidden"
+                                  accept={[
+                                    "image/*",
+                                    ".pdf",
+                                    ".doc",
+                                    ".docx",
+                                    ".xls",
+                                    ".xlsx",
+                                    ".txt",
+                                    ".csv",
+                                    ".md",
+                                    ".zip",
+                                    ".rar",
+                                    ".7z",
+                                  ].join(",")}
+                                />
+                                <Button
+                                  color="gray"
+                                  size="sm"
+                                  onClick={() => fileInputRef.current?.click()}
+                                  disabled={isUploading}
+                                  className="px-4"
+                                >
+                                  {isUploading ? (
+                                    <Spinner size="sm" className="mr-2" />
+                                  ) : (
+                                    <ArrowUpTrayIcon className="h-5 w-5" />
+                                  )}
+                                </Button>
+                              </div>
                             )}
-                          </Button>
+                          </div>
                         </div>
-                      )}
+                      </div>
+
+                      {/* Discussion Items */}
+                      <div className="space-y-4">
+                        {discussionItems.map((item) => (
+                          <div key={item._id}>{renderDiscussionItem(item)}</div>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-
-                {/* Discussion Items */}
-                <div className="space-y-4 mt-6">
-                  {discussionItems.map(item => (
-                    <div key={item._id}>
-                      {renderDiscussionItem(item)}
-                    </div>
-                  ))}
-                </div>
-              </div>
+                </Tabs.Item>
+              </Tabs>
             </div>
           </div>
         </div>
@@ -715,7 +744,9 @@ export default function SpecPanel({
           setSelectedItem(null);
         }}
         onConfirm={handleDeleteItem}
-        title={`Delete ${selectedItem?.type === 'comment' ? 'Comment' : 'File'}`}
+        title={`Delete ${
+          selectedItem?.type === "comment" ? "Comment" : "File"
+        }`}
         message={`Are you sure you want to delete this ${selectedItem?.type}?`}
         submessage="This action cannot be undone."
         isLoading={isSubmitting}

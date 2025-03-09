@@ -1,9 +1,18 @@
-import { useState } from 'react';
-import { Table, Button, Spinner } from 'flowbite-react';
-import { TrashIcon, DocumentIcon, PhotoIcon, EyeIcon } from '@heroicons/react/24/outline';
+import { useState, useEffect } from 'react';
+import { Button, Spinner, Avatar } from 'flowbite-react';
+import { 
+  TrashIcon, 
+  DocumentIcon, 
+  PhotoIcon, 
+  EyeIcon,
+  ArrowDownTrayIcon,
+  UserCircleIcon
+} from '@heroicons/react/24/outline';
 import { IProjectFile } from '@/types/api-types';
+import { usersApi } from '@/lib/api/users';
 import ConfirmationModal from './ConfirmationModal';
 import FilePreview from './FilePreview';
+import { formatDistanceToNow } from 'date-fns';
 
 interface FileListProps {
   readonly files: IProjectFile[];
@@ -17,9 +26,33 @@ export default function FileList({ files, onDelete, canDelete, isLoading }: File
   const [selectedFile, setSelectedFile] = useState<IProjectFile | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [previewFile, setPreviewFile] = useState<IProjectFile | null>(null);
+  const [userDetails, setUserDetails] = useState<Record<string, { fullName: string; imageUrl: string }>>({});
 
   // Filter out files that are associated with specs
   const projectFiles = files.filter(file => !file.specId);
+
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      const userIds = [...new Set(projectFiles.map(file => file.uploadedBy))];
+      if (userIds.length === 0) return;
+      
+      try {
+        const users = await usersApi.getUsers(userIds);
+        const userMap = users.reduce((acc, user) => ({
+          ...acc,
+          [user.id]: {
+            fullName: user.fullName,
+            imageUrl: user.imageUrl
+          }
+        }), {});
+        setUserDetails(userMap);
+      } catch (error) {
+        console.error('Error fetching user details:', error);
+      }
+    };
+
+    fetchUserDetails();
+  }, [projectFiles]);
 
   const handleDeleteClick = (file: IProjectFile) => {
     setSelectedFile(file);
@@ -28,6 +61,23 @@ export default function FileList({ files, onDelete, canDelete, isLoading }: File
 
   const handlePreviewClick = (file: IProjectFile) => {
     setPreviewFile(file);
+  };
+
+  const handleDownload = async (fileUrl: string, fileName: string) => {
+    try {
+      const response = await fetch(fileUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Error downloading file:', error);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -62,60 +112,98 @@ export default function FileList({ files, onDelete, canDelete, isLoading }: File
 
   return (
     <>
-      <div className="overflow-x-auto">
-        <Table>
-          <Table.Head>
-            <Table.HeadCell>Name</Table.HeadCell>
-            <Table.HeadCell>Size</Table.HeadCell>
-            <Table.HeadCell>Type</Table.HeadCell>
-            <Table.HeadCell>Uploaded</Table.HeadCell>
-            <Table.HeadCell>Actions</Table.HeadCell>
-          </Table.Head>
-          <Table.Body>
-            {projectFiles.map((file) => (
-              <Table.Row key={file._id} className="bg-white dark:border-gray-700 dark:bg-gray-800">
-                <Table.Cell className="flex items-center space-x-3">
-                  {file.fileType.startsWith('image/') ? (
-                    <PhotoIcon className="h-5 w-5 text-blue-500" />
-                  ) : (
-                    <DocumentIcon className="h-5 w-5 text-gray-500" />
-                  )}
-                  <a 
-                    href={file.fileUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                  >
-                    {file.fileName}
-                  </a>
-                </Table.Cell>
-                <Table.Cell>{formatFileSize(file.fileSize)}</Table.Cell>
-                <Table.Cell>{file.fileType}</Table.Cell>
-                <Table.Cell>{formatDate(file.uploadedAt)}</Table.Cell>
-                <Table.Cell>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {projectFiles.map((file) => {
+          const user = userDetails[file.uploadedBy];
+          return (
+            <div 
+              key={file._id} 
+              className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden"
+            >
+              <div className="p-4">
+                {/* File Info Header */}
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center space-x-3">
+                    {file.fileType?.startsWith('image/') ? (
+                      <PhotoIcon className="h-6 w-6 text-blue-500" />
+                    ) : (
+                      <DocumentIcon className="h-6 w-6 text-gray-500" />
+                    )}
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-900 dark:text-white break-all">
+                        {file.fileName}
+                      </h3>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {formatFileSize(file.fileSize)} • {file.fileType}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* File Preview */}
+                <div className="mb-4">
+                  <FilePreview file={file} className="w-full" />
+                </div>
+
+                {/* Upload Info */}
+                <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center space-x-2">
+                    {user ? (
+                      <>
+                        <Avatar
+                          img={user.imageUrl}
+                          alt={user.fullName}
+                          rounded
+                          size="xs"
+                        />
+                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                          {user.fullName}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <UserCircleIcon className="h-6 w-6 text-gray-400" />
+                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                          Unknown User
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <span className="text-xs text-gray-500">
+                    {formatDistanceToNow(new Date(file.uploadedAt), { addSuffix: true })}
+                  </span>
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center justify-end space-x-2">
+                  <Button
+                    color="gray"
+                    size="xs"
+                    onClick={() => handleDownload(file.fileUrl, file.fileName)}
+                  >
+                    <ArrowDownTrayIcon className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    color="gray"
+                    size="xs"
+                    onClick={() => handlePreviewClick(file)}
+                  >
+                    <EyeIcon className="h-4 w-4" />
+                  </Button>
+                  {canDelete && (
                     <Button
                       color="gray"
                       size="xs"
-                      onClick={() => handlePreviewClick(file)}
+                      onClick={() => handleDeleteClick(file)}
                     >
-                      <EyeIcon className="h-4 w-4" />
+                      <TrashIcon className="h-4 w-4" />
                     </Button>
-                    {canDelete && (
-                      <Button
-                        color="gray"
-                        size="xs"
-                        onClick={() => handleDeleteClick(file)}
-                      >
-                        <TrashIcon className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                </Table.Cell>
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {previewFile && (
@@ -146,11 +234,3 @@ function formatFileSize(bytes: number): string {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 }
-
-function formatDate(date: string | Date): string {
-  return new Date(date).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric'
-  });
-} 

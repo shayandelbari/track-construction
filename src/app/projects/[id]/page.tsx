@@ -21,6 +21,8 @@ import {
   ChevronDownIcon,
   MagnifyingGlassIcon,
   UserPlusIcon,
+  EyeIcon,
+  FolderPlusIcon,
 } from '@heroicons/react/24/outline';
 import { projectsApi, specsApi, filesApi, permissionsApi } from '@/lib/api';
 import { IProject, IProjectSpec, IProjectFile } from '@/types/api-types';
@@ -30,8 +32,17 @@ import { ProjectRole } from '@/lib/permissions';
 import SpecTable from '@/components/SpecTable';
 import SpecPanel from '@/components/SpecPanel';
 import ProjectForm from '@/components/ProjectForm';
-import FileList from '@/components/FileList';
+import FilesPopup from '@/components/FilesPopup';
 import { ConfirmationModal } from '@/components';
+
+interface SearchUser {
+  id: string;
+  firstName?: string;
+  lastName?: string;
+  username?: string;
+  imageUrl: string;
+  emailAddresses: Array<{ emailAddress: string }>;
+}
 
 export default function ProjectPage() {
   const params = useParams();
@@ -49,6 +60,7 @@ export default function ProjectPage() {
   const [showSpecPanel, setShowSpecPanel] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showFilesPopup, setShowFilesPopup] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [files, setFiles] = useState<IProjectFile[]>([]);
   const [loadingFiles, setLoadingFiles] = useState(true);
@@ -245,22 +257,13 @@ export default function ProjectPage() {
     });
   };
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
+  const handleFileUpload = async (file: File) => {
     try {
-      setIsUploading(true);
       const uploadedFile = await filesApi.upload(params.id as string, file);
       setFiles(prev => [uploadedFile, ...prev]);
       showToast(createToast(ToastType.SUCCESS, 'File uploaded successfully'));
     } catch (error: any) {
       showToast(mapApiErrorToToast(error));
-    } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
     }
   };
 
@@ -290,7 +293,14 @@ export default function ProjectPage() {
       }
       
       const data = await response.json();
-      setSearchResults(data.users);
+      
+      // Filter out users who already have access to the project and the current user
+      const filteredUsers = data.users.filter((searchUser: SearchUser) => 
+        !projectUsers.some(projectUser => projectUser.id === searchUser.id) &&
+        searchUser.id !== user?.id
+      );
+      
+      setSearchResults(filteredUsers);
     } catch (error) {
       console.error('Error searching users:', error);
       showToast(createToast(ToastType.ERROR, 'Failed to search users'));
@@ -445,7 +455,7 @@ export default function ProjectPage() {
       {/* Project Header */}
       <div className="flex justify-between items-start mb-8">
         <div className="flex-1 mr-4">
-          <div className="flex items-center space-x-3 mb-4">
+          <div className="flex items-center space-x-3">
             <FolderIcon className="h-8 w-8 text-blue-500" />
             <div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
@@ -460,20 +470,16 @@ export default function ProjectPage() {
               </div>
             </div>
           </div>
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Project Summary</h2>
-            </div>
-            <div className="px-6 py-4">
-              <div className="prose prose-lg dark:prose-invert max-w-none">
-                <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                  {project.summary}
-                </p>
-              </div>
-            </div>
-          </div>
         </div>
         <div className="flex space-x-2 flex-shrink-0">
+          <Button
+            color="light"
+            size="sm"
+            onClick={() => setShowFilesPopup(true)}
+            className="flex items-center"
+          >
+            <FolderPlusIcon className='h-4 w-4' />
+          </Button>
           {userRole === ProjectRole.OWNER && (
             <>
               <Button color="blue" size="sm" onClick={() => setShowEditModal(true)}>
@@ -494,150 +500,160 @@ export default function ProjectPage() {
                 {showShareModal && (
                   <div className="absolute right-0 mt-2 w-96 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50">
                     <div className="p-4">
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Manage Project Access</h3>
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Share Project</h3>
                       
-                      {/* Existing Users Section */}
-                      <div className="mb-6">
-                        <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Users with Access</h4>
-                        <div className="space-y-3 max-h-64 overflow-y-auto">
-                          {loadingUsers ? (
-                            <div className="flex justify-center py-4">
-                              <Spinner size="sm" />
-                            </div>
-                          ) : projectUsers.length === 0 ? (
-                            <div className="text-center py-4 text-gray-500 dark:text-gray-400">
-                              No users have access to this project yet.
-                            </div>
-                          ) : (
-                            projectUsers
-                              .filter(user => user.role !== ProjectRole.OWNER)
-                              .map((user) => (
-                                <div key={user.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                                  <div className="flex items-center space-x-3 min-w-0">
-                                    <img
-                                      src={user.imageUrl}
-                                      alt={user.firstName || user.username}
-                                      className="w-8 h-8 rounded-full flex-shrink-0"
-                                    />
-                                    <div className="min-w-0">
-                                      <div className="font-medium text-gray-900 dark:text-white truncate">
-                                        {user.firstName} {user.lastName}
-                                      </div>
-                                      <div className="text-sm text-gray-500 dark:text-gray-400 truncate max-w-[200px]">
-                                        {user.emailAddresses[0]?.emailAddress}
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center space-x-2 ml-4">
-                                    <Dropdown
-                                      label={
-                                        <span className="text-sm text-gray-600 dark:text-gray-300">
-                                          {user.role === ProjectRole.EDITOR ? 'Editor' : 'Viewer'}
-                                        </span>
-                                      }
-                                      dismissOnClick={true}
-                                    >
-                                      <Dropdown.Item onClick={() => handleUpdateUserRole(user.id, ProjectRole.VIEWER)}>
-                                        Change to Viewer
-                                      </Dropdown.Item>
-                                      <Dropdown.Item onClick={() => handleUpdateUserRole(user.id, ProjectRole.EDITOR)}>
-                                        Change to Editor
-                                      </Dropdown.Item>
-                                      <Dropdown.Divider />
-                                      <Dropdown.Item onClick={() => {
-                                        setSelectedUser(user);
-                                        setShowRemoveConfirmation(true);
-                                      }} className="text-red-600 dark:text-red-400">
-                                        Remove Access
-                                      </Dropdown.Item>
-                                    </Dropdown>
-                                  </div>
-                                </div>
-                              ))
-                          )}
-                        </div>
-                      </div>
+                      {/* search input */}
+                      <TextInput
+                        type="text"
+                        placeholder="Add people by name or email..."
+                        value={searchQuery}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setSearchQuery(value);
+                          if (value.trim()) {
+                            handleSearchUsers();
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleSearchUsers();
+                          }
+                        }}
+                        className="w-full mb-4 rounded-full bg-white dark:bg-gray-700"
+                        autoFocus
+                      />
 
-                      {/* Add New User Section */}
-                      <div className="border-t dark:border-gray-700 pt-4">
-                        <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Add New User</h4>
-                        <div className="flex items-center gap-2 mb-2">
-                          <TextInput
-                            type="text"
-                            placeholder="Search users by name or email..."
-                            value={searchQuery}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              setSearchQuery(value);
-                              if (value.trim()) {
-                                handleSearchUsers();
-                              }
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                handleSearchUsers();
-                              }
-                            }}
-                            className="flex-1 bg-white dark:bg-gray-700"
-                            autoFocus
-                          />
-                          <Button
-                            color="blue"
-                            size="sm"
-                            onClick={handleSearchUsers}
-                            disabled={isSearching || !searchQuery.trim()}
-                          >
+                      {/* Content Area - Conditionally show search results or current users */}
+                      <div className="max-h-96 overflow-y-auto">
+                        {searchQuery ? (
+                          // Search Results
+                          <div className="space-y-2">
                             {isSearching ? (
-                              <Spinner size="sm" />
+                              <div className="flex items-center justify-center py-4">
+                                <Spinner size="sm" />
+                                <span className="ml-2 text-gray-500">Searching...</span>
+                              </div>
+                            ) : searchResults.length === 0 ? (
+                              <div className="text-center py-4 text-gray-500">
+                                No users found. Try a different search.
+                              </div>
                             ) : (
-                              <MagnifyingGlassIcon className="h-4 w-4" />
-                            )}
-                          </Button>
-                        </div>
-                        <div className="max-h-64 overflow-y-auto">
-                          {searchResults.length === 0 ? (
-                            <div className="text-center py-4 text-gray-500 dark:text-gray-400">
-                              {isSearching ? (
-                                <div className="flex items-center justify-center gap-2">
-                                  <Spinner size="sm" />
-                                  Searching...
-                                </div>
-                              ) : (
-                                'No users found. Try searching by name or email.'
-                              )}
-                            </div>
-                          ) : (
-                            <div className="divide-y divide-gray-200 dark:divide-gray-700">
-                              {searchResults.map((user) => (
+                              searchResults.map((user) => (
                                 <div
                                   key={user.id}
-                                  onClick={() => {
-                                    setSelectedUser(user);
-                                    setShowRoleSelector(true);
-                                  }}
-                                  className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"
+                                  onClick={() => handleUserSelect(user)}
+                                  className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors rounded-lg"
                                 >
                                   <div className="flex items-center gap-3">
                                     <img
                                       src={user.imageUrl}
-                                      alt={user.firstName || user.username}
+                                      alt={user.firstName || user.username || 'User'}
                                       className="w-8 h-8 rounded-full flex-shrink-0"
                                     />
                                     <div className="min-w-0">
                                       <div className="font-medium text-gray-900 dark:text-white truncate">
                                         {user.firstName} {user.lastName}
                                       </div>
-                                      <div className="text-sm text-gray-500 dark:text-gray-400 truncate max-w-[200px]">
+                                      <div className="text-sm text-gray-500 dark:text-gray-400 truncate">
                                         {user.emailAddresses[0]?.emailAddress}
                                       </div>
                                     </div>
                                   </div>
                                 </div>
+                              ))
+                            )}
+                          </div>
+                        ) : (
+                          // Current Users List
+                          <div className="space-y-2">
+                            {/* Current User (Always show first) */}
+                            {user && (
+                              <div className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center space-x-3 min-w-0">
+                                    <img
+                                      src={user.imageUrl}
+                                      alt={user.fullName || user.username || 'User'}
+                                      className="w-8 h-8 rounded-full flex-shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <div className="font-medium text-gray-900 dark:text-white truncate">
+                                        {user.fullName} <span className="text-gray-500">(you)</span>
+                                      </div>
+                                      <div className="text-sm text-gray-500 dark:text-gray-400 truncate">
+                                        {user.primaryEmailAddress?.emailAddress || ''}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center">
+                                    <span className="text-sm font-medium text-purple-600 dark:text-purple-400">
+                                      Owner
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                            
+                            {/* Other Project Users */}
+                            {projectUsers
+                              .filter(projectUser => projectUser.id !== user?.id)
+                              .map((projectUser) => (
+                                <div key={projectUser.id} className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center space-x-3 min-w-0">
+                                      <img
+                                        src={projectUser.imageUrl}
+                                        alt={projectUser.firstName || projectUser.username || 'User'}
+                                        className="w-8 h-8 rounded-full flex-shrink-0"
+                                      />
+                                      <div className="min-w-0">
+                                        <div className="font-medium text-gray-900 dark:text-white truncate">
+                                          {projectUser.firstName} {projectUser.lastName}
+                                        </div>
+                                        <div className="text-sm text-gray-500 dark:text-gray-400 truncate max-w-[200px]">
+                                          {projectUser.emailAddresses[0]?.emailAddress}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center space-x-2 ml-4">
+                                      {projectUser.role === ProjectRole.OWNER ? (
+                                        <span className="text-sm font-medium text-purple-600 dark:text-purple-400">
+                                          Owner
+                                        </span>
+                                      ) : (
+                                        <Dropdown
+                                          label={
+                                            <span className="text-sm text-gray-600 dark:text-gray-300">
+                                              {projectUser.role === ProjectRole.EDITOR ? 'Editor' : 'Viewer'}
+                                            </span>
+                                          }
+                                          dismissOnClick={true}
+                                        >
+                                          <Dropdown.Item onClick={() => handleUpdateUserRole(projectUser.id, ProjectRole.VIEWER)}>
+                                            Change to Viewer
+                                          </Dropdown.Item>
+                                          <Dropdown.Item onClick={() => handleUpdateUserRole(projectUser.id, ProjectRole.EDITOR)}>
+                                            Change to Editor
+                                          </Dropdown.Item>
+                                          <Dropdown.Divider />
+                                          <Dropdown.Item 
+                                            onClick={() => {
+                                              setSelectedUser(projectUser);
+                                              setShowRemoveConfirmation(true);
+                                            }} 
+                                            className="text-red-600 dark:text-red-400"
+                                          >
+                                            Remove Access
+                                          </Dropdown.Item>
+                                        </Dropdown>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
                               ))}
-                            </div>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -648,61 +664,19 @@ export default function ProjectPage() {
         </div>
       </div>
 
+      {/* Project Summary */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden mb-8">
+        <div className="px-6 py-4">
+          <div className="prose prose-lg dark:prose-invert max-w-none">
+            <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+              {project.summary}
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Project Content */}
       <div className="space-y-8">
-        {/* Files Section */}
-        <div>
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Files</h2>
-            <div>
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileUpload}
-                className="hidden"
-                accept={[
-                  'image/*',
-                  '.pdf',
-                  '.doc',
-                  '.docx',
-                  '.xls',
-                  '.xlsx',
-                  '.txt',
-                  '.csv',
-                  '.md',
-                  '.zip',
-                  '.rar',
-                  '.7z'
-                ].join(',')}
-              />
-              <Button
-                color="blue"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
-              >
-                {isUploading ? (
-                  <>
-                    <Spinner size="sm" className="mr-2" />
-                    Uploading...
-                  </>
-                ) : (
-                  <>
-                    <ArrowUpTrayIcon className="h-4 w-4 mr-2" />
-                    Upload File
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-          <FileList
-            files={files}
-            onDelete={userRole !== ProjectRole.VIEWER ? handleDeleteFile : async () => {}}
-            canDelete={userRole !== ProjectRole.VIEWER}
-            isLoading={loadingFiles}
-          />
-        </div>
-
         {/* Specs Table */}
         <div>
           <div className="flex justify-between items-center mb-4">
@@ -930,6 +904,17 @@ export default function ProjectPage() {
           </Button>
         </Modal.Footer>
       </Modal>
+
+      {/* Files Popup Modal */}
+      <FilesPopup
+        show={showFilesPopup}
+        onClose={() => setShowFilesPopup(false)}
+        files={files}
+        userRole={userRole}
+        isLoading={loadingFiles}
+        onDelete={handleDeleteFile}
+        onUpload={handleFileUpload}
+      />
     </div>
   );
 }
