@@ -528,7 +528,7 @@ export default function ProjectPage() {
               </Button>
               <div className="relative">
                 <div
-                  className="flex items-center px-4 py-2 text-sm text-white bg-purple-600 hover:bg-purple-700 rounded-lg cursor-pointer"
+                  className="flex items-center px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
                   onClick={() => setShowShareModal(!showShareModal)}
                 >
                   <UserPlusIcon className="h-4 w-4 mr-1" />
