@@ -4,7 +4,7 @@ import { generateProject, generateProjectSpecs } from "@/lib/openai";
 import { projectsApi, specsApi } from "@/lib/api";
 import { IProjectSpec } from "@/types/api-types";
 
-export const maxDuration = 300; // Set maximum duration to 300 seconds (5 minutes)
+export const maxDuration = 60; // Set maximum duration to 60 seconds (Vercel Hobby plan limit)
 export const dynamic = "force-dynamic"; // Disable static optimization
 
 export async function POST(request: Request) {
