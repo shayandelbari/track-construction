@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { generateProject, generateProjectSpecs } from "@/lib/openai";
 import { projectsApi, specsApi } from "@/lib/api";
+import { IProjectSpec } from "@/types/api-types";
+
+export const maxDuration = 300; // Set maximum duration to 300 seconds (5 minutes)
+export const dynamic = "force-dynamic"; // Disable static optimization
 
 export async function POST(request: Request) {
   try {
@@ -45,10 +49,18 @@ export async function POST(request: Request) {
       );
     }
 
-    // Generate project details
+    // Generate project details with timeout
     let projectDetails;
     try {
-      projectDetails = await generateProject(prompt);
+      const projectPromise = generateProject(prompt);
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(
+          () => reject(new Error("Project generation timed out")),
+          25000
+        )
+      );
+      projectDetails = await Promise.race([projectPromise, timeoutPromise]);
+
       if (!projectDetails?.projectName || !projectDetails?.summary) {
         throw new Error("Invalid project details generated");
       }
@@ -86,56 +98,68 @@ export async function POST(request: Request) {
       );
     }
 
-    // Generate specifications
+    // Generate specifications with timeout
     let specsResponse;
     try {
-      specsResponse = await generateProjectSpecs(prompt);
+      const specsPromise = generateProjectSpecs(prompt);
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Specs generation timed out")), 25000)
+      );
+      specsResponse = await Promise.race([specsPromise, timeoutPromise]);
+
       if (!specsResponse?.specs?.length) {
         throw new Error("No specifications generated");
       }
-    } catch (error: unknown) {
-      console.error("Error generating specifications:", error);
-      return NextResponse.json(
-        {
-          error:
-            (error as Error).message ??
-            "Failed to generate specifications. Please try again.",
-        },
-        { status: 500 }
-      );
+    } catch {
+      // If specs generation fails, we'll still return the project but with an error message
+      return NextResponse.json({
+        project,
+        error: "Failed to generate specifications. You can add them manually.",
+        specs: [],
+      });
     }
 
-    // Create all specifications using the API client
-    let specs;
+    // Create specifications in parallel with reduced batch size
+    const specs: IProjectSpec[] = [];
     try {
-      specs = await Promise.all(
-        specsResponse.specs.map((spec) =>
-          specsApi.create(
-            project._id,
-            {
-              name: spec.name,
-              tag: spec.tag,
-              location: spec.location,
-              status: spec.status,
-              dueDate: new Date(spec.dueDate),
-              description: spec.decision ?? "",
-              insights: spec.insights,
-            },
-            token
+      // Process specs in batches of 3
+      const batchSize = 3;
+      for (let i = 0; i < specsResponse.specs.length; i += batchSize) {
+        const batch = specsResponse.specs.slice(i, i + batchSize);
+        const batchResults = await Promise.all(
+          batch.map((spec) =>
+            specsApi
+              .create(
+                project._id,
+                {
+                  name: spec.name,
+                  tag: spec.tag,
+                  location: spec.location,
+                  status: spec.status,
+                  dueDate: new Date(spec.dueDate),
+                  description: spec.decision ?? "",
+                  insights: spec.insights,
+                },
+                token
+              )
+              .catch((err) => {
+                console.error("Error creating spec:", err);
+                return null;
+              })
           )
-        )
-      );
-    } catch (error: unknown) {
-      console.error("Error creating specifications:", error);
-      return NextResponse.json(
-        {
-          error:
-            error instanceof Error
-              ? error.message
-              : "Failed to create specifications. Please try again.",
-        },
-        { status: 500 }
-      );
+        );
+        specs.push(
+          ...batchResults.filter((spec): spec is IProjectSpec => spec !== null)
+        );
+      }
+    } catch {
+      // If some specs failed to create, return what we have with a warning
+      return NextResponse.json({
+        project,
+        specs,
+        warning:
+          "Some specifications could not be created. You can add them manually.",
+      });
     }
 
     return NextResponse.json({
