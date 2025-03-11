@@ -326,7 +326,7 @@ export default function Dashboard() {
   if (!isSignedIn) {
     return (
       <div className="p-8 max-w-4xl mx-auto">
-        <div className="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-800 text-yellow-800 dark:text-yellow-200 p-4 rounded-lg flex items-center">
+        <div className="bg-yellow-50 dark:bg-yellow-900/50 border border-yellow-200 dark:border-yellow-700 text-yellow-700 dark:text-yellow-100 p-4 rounded-lg flex items-center">
           <ExclamationCircleIcon className="h-5 w-5 mr-2" />
           <p>Please sign in to access your projects.</p>
         </div>
@@ -338,7 +338,7 @@ export default function Dashboard() {
     if (projects.length === 0) {
       return (
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-8 rounded-lg text-center">
-          <p className="text-gray-500 dark:text-gray-400 mb-4">
+          <p className="text-gray-600 dark:text-gray-400 mb-4">
             You don&apos;t have any projects yet.
           </p>
           <Button
@@ -362,7 +362,7 @@ export default function Dashboard() {
             onClick={() => handleViewProject(project)}
           >
             <div className="flex justify-between items-start mb-2">
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+              <h3 className="text-lg font-medium text-gray-800 dark:text-white">
                 {project.name}
               </h3>
               <Badge color={getRoleBadgeColor(project.role)}>
@@ -370,10 +370,10 @@ export default function Dashboard() {
                   (project.creatorId === user?.id ? "Owner" : "Member")}
               </Badge>
             </div>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-4 line-clamp-2">
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 line-clamp-2">
               {project.summary}
             </p>
-            <div className="space-y-2 text-sm text-gray-500 dark:text-gray-400">
+            <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
               <p>Created: {formatDate(project.createdAt)}</p>
               <p>Last Updated: {formatDate(project.updatedAt)}</p>
             </div>
@@ -429,7 +429,7 @@ export default function Dashboard() {
       {/* Main Content Area */}
       <div className="p-8">
         <div className="flex justify-between items-center mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h2 className="text-2xl font-bold text-gray-800 dark:text-white">
             All Projects
           </h2>
           <Button color="blue" onClick={() => setIsPopupOpen(true)}>
@@ -501,11 +501,11 @@ export default function Dashboard() {
         <Modal.Header>Confirm Deletion</Modal.Header>
         <Modal.Body>
           <div className="text-center">
-            <ExclamationCircleIcon className="h-16 w-16 text-red-500 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+            <ExclamationCircleIcon className="h-16 w-16 text-red-600 dark:text-red-500 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-800 dark:text-white mb-2">
               Are you sure you want to delete this project?
             </h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-sm text-gray-600 dark:text-gray-400">
               This action cannot be undone. All project data, specs, files, and
               comments will be permanently removed.
             </p>
