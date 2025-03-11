@@ -102,83 +102,85 @@ export default function SpecTable({
 
   return (
     <>
-      <div className="overflow-x-auto">
-        <Table hoverable>
-          <Table.Head>
-            <Table.HeadCell className="w-1/5">Name</Table.HeadCell>
-            <Table.HeadCell className="w-1/6">Location</Table.HeadCell>
-            <Table.HeadCell className="w-1/4">Decison</Table.HeadCell>
-            <Table.HeadCell className="w-1/8">Category</Table.HeadCell>
-            <Table.HeadCell className="w-1/8">Status</Table.HeadCell>
-            <Table.HeadCell className="w-1/8">Due Date</Table.HeadCell>
-            {!isViewer && (
-              <Table.HeadCell className="w-1/8">Actions</Table.HeadCell>
-            )}
-          </Table.Head>
-          <Table.Body>
-            {specs.map((spec) => (
-              <Table.Row
-                key={spec._id}
-                className="cursor-pointer"
-                onClick={() => onSpecSelect(spec)}
-              >
-                <Table.Cell>{spec.name}</Table.Cell>
-                <Table.Cell>{spec.location}</Table.Cell>
-                <Table.Cell>
-                  <div className="max-w-xs truncate">{spec.description}</div>
-                </Table.Cell>
-                <Table.Cell>
-                  <Badge
-                    color={getCategoryColor(spec.tag)}
-                    className="font-medium"
-                    size="sm"
-                  >
-                    {spec.tag}
-                  </Badge>
-                </Table.Cell>
-                <Table.Cell>
-                  <Badge
-                    color={getStatusColor(spec.status)}
-                    className="font-medium"
-                    size="sm"
-                  >
-                    {formatStatus(spec.status)}
-                  </Badge>
-                </Table.Cell>
-                <Table.Cell>
-                  {spec.dueDate
-                    ? new Date(spec.dueDate).toLocaleDateString()
-                    : "-"}
-                </Table.Cell>
-                {!isViewer && (
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div className="overflow-x-auto">
+          <Table hoverable>
+            <Table.Head className="bg-gray-50 dark:bg-gray-800">
+              <Table.HeadCell className="w-1/5">Name</Table.HeadCell>
+              <Table.HeadCell className="w-1/6">Location</Table.HeadCell>
+              <Table.HeadCell className="w-1/4">Decison</Table.HeadCell>
+              <Table.HeadCell className="w-1/8">Category</Table.HeadCell>
+              <Table.HeadCell className="w-1/8">Status</Table.HeadCell>
+              <Table.HeadCell className="w-1/8">Due Date</Table.HeadCell>
+              {!isViewer && (
+                <Table.HeadCell className="w-1/8">Actions</Table.HeadCell>
+              )}
+            </Table.Head>
+            <Table.Body>
+              {specs.map((spec) => (
+                <Table.Row
+                  key={spec._id}
+                  className="cursor-pointer"
+                  onClick={() => onSpecSelect(spec)}
+                >
+                  <Table.Cell>{spec.name}</Table.Cell>
+                  <Table.Cell>{spec.location}</Table.Cell>
                   <Table.Cell>
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        color="gray"
-                        onClick={(e) => handleEditClick(e, spec)}
-                        disabled={isEditing}
-                      >
-                        {isEditing ? (
-                          <Spinner size="sm" />
-                        ) : (
-                          <PencilIcon className="h-4 w-4" />
-                        )}
-                      </Button>
-                      <Button
-                        size="sm"
-                        color="failure"
-                        onClick={(e) => handleDeleteClick(e, spec)}
-                      >
-                        <TrashIcon className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    <div className="max-w-xs truncate">{spec.description}</div>
                   </Table.Cell>
-                )}
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table>
+                  <Table.Cell>
+                    <Badge
+                      color={getCategoryColor(spec.tag)}
+                      className="font-medium"
+                      size="sm"
+                    >
+                      {spec.tag}
+                    </Badge>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Badge
+                      color={getStatusColor(spec.status)}
+                      className="font-medium"
+                      size="sm"
+                    >
+                      {formatStatus(spec.status)}
+                    </Badge>
+                  </Table.Cell>
+                  <Table.Cell>
+                    {spec.dueDate
+                      ? new Date(spec.dueDate).toLocaleDateString()
+                      : "-"}
+                  </Table.Cell>
+                  {!isViewer && (
+                    <Table.Cell>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          color="gray"
+                          onClick={(e) => handleEditClick(e, spec)}
+                          disabled={isEditing}
+                        >
+                          {isEditing ? (
+                            <Spinner size="sm" />
+                          ) : (
+                            <PencilIcon className="h-4 w-4" />
+                          )}
+                        </Button>
+                        <Button
+                          size="sm"
+                          color="failure"
+                          onClick={(e) => handleDeleteClick(e, spec)}
+                        >
+                          <TrashIcon className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </Table.Cell>
+                  )}
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table>
+        </div>
       </div>
 
       <ConfirmationModal
