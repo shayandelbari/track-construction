@@ -285,10 +285,6 @@ The application uses Clerk for authentication and implements a role-based access
 
 This project is licensed under the MIT License - see the LICENSE file for details.
 
-## Support
-
-For support, email [support@example.com](mailto:support@example.com) or open an issue in the repository.
-
 ## File Preview Features
 
 The application includes a comprehensive file preview system:
