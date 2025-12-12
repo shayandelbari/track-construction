@@ -1,5 +1,9 @@
 import { useState, useEffect } from "react";
-import { Button, Label, TextInput, Textarea, Select } from "flowbite-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { specsApi } from "@/lib/api";
 import { IProjectSpec } from "@/types/api-types";
 
@@ -78,8 +82,8 @@ export default function SpecForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <Label htmlFor="name" value="Specification Name" />
-        <TextInput
+        <Label htmlFor="name">Specification Name</Label>
+        <Input
           id="name"
           name="name"
           value={formData.name}
@@ -89,8 +93,8 @@ export default function SpecForm({
       </div>
 
       <div className="relative">
-        <Label htmlFor="tag" value="Tag" />
-        <TextInput
+        <Label htmlFor="tag">Tag</Label>
+        <Input
           id="tag"
           name="tag"
           value={formData.tag}
@@ -121,8 +125,8 @@ export default function SpecForm({
       </div>
 
       <div>
-        <Label htmlFor="location" value="Location" />
-        <TextInput
+        <Label htmlFor="location">Location</Label>
+        <Input
           id="location"
           name="location"
           value={formData.location}
@@ -132,24 +136,27 @@ export default function SpecForm({
       </div>
 
       <div>
-        <Label htmlFor="status" value="Status" />
+        <Label htmlFor="status">Status</Label>
         <Select
-          id="status"
-          name="status"
           value={formData.status}
-          onChange={handleInputChange}
+          onValueChange={(value) => setFormData((prev) => ({ ...prev, status: value }))}
           required
         >
-          <option value="pending">Pending</option>
-          <option value="in_progress">In Progress</option>
-          <option value="completed">Completed</option>
-          <option value="blocked">Blocked</option>
+          <SelectTrigger>
+            <SelectValue placeholder="Select status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="in_progress">In Progress</SelectItem>
+            <SelectItem value="completed">Completed</SelectItem>
+            <SelectItem value="blocked">Blocked</SelectItem>
+          </SelectContent>
         </Select>
       </div>
 
       <div>
-        <Label htmlFor="dueDate" value="Due Date (Optional)" />
-        <TextInput
+        <Label htmlFor="dueDate">Due Date (Optional)</Label>
+        <Input
           id="dueDate"
           name="dueDate"
           type="date"
@@ -159,33 +166,31 @@ export default function SpecForm({
       </div>
 
       <div>
-        <Label htmlFor="description" value="Description (Optional)" />
+        <Label htmlFor="description">Description (Optional)</Label>
         <Textarea
           id="description"
           name="description"
           value={formData.description}
           onChange={handleInputChange}
-          rows={4}
         />
       </div>
 
       <div>
-        <Label htmlFor="insights" value="Insights" />
+        <Label htmlFor="insights">Insights</Label>
         <Textarea
           id="insights"
           name="insights"
           value={formData.insights}
           onChange={handleInputChange}
-          rows={3}
           disabled
         />
       </div>
 
       <div className="flex justify-end space-x-2">
-        <Button color="gray" onClick={onCancel}>
+        <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" color="blue">
+        <Button type="submit">
           {initialData ? "Update Specification" : "Create Specification"}
         </Button>
       </div>

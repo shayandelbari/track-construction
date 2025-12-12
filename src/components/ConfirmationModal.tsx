@@ -1,5 +1,13 @@
-import { Button, Modal, Spinner } from "flowbite-react";
-import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { AlertTriangle, Loader2 } from "lucide-react";
 
 interface ConfirmationModalProps {
   show: boolean;
@@ -25,44 +33,39 @@ export default function ConfirmationModal({
   cancelText = "Cancel",
 }: ConfirmationModalProps) {
   return (
-    <Modal show={show} onClose={onClose} popup size="md">
-      <Modal.Header className="px-6 pt-6 pb-0 border-none">
-        <div className="flex items-center">
-          <ExclamationTriangleIcon className="h-6 w-6 text-red-600 mr-2" />
-          <span className="text-xl font-semibold text-gray-900 dark:text-white">
+    <Dialog open={show} onOpenChange={onClose}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="flex items-center">
+            <AlertTriangle className="h-6 w-6 text-red-600 mr-2" />
             {title}
-          </span>
-        </div>
-      </Modal.Header>
-      <Modal.Body className="px-6 py-4">
-        <div className="space-y-4">
-          <p className="text-base text-gray-600 dark:text-gray-300">
+          </DialogTitle>
+          <DialogDescription>
             {message}
-          </p>
-          {submessage && (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              {submessage}
-            </p>
-          )}
-        </div>
-      </Modal.Body>
-      <Modal.Footer className="px-6 pb-6 pt-0 border-none">
-        <div className="flex justify-end gap-3">
-          <Button color="gray" onClick={onClose}>
+            {submessage && (
+              <>
+                <br />
+                <span className="text-sm">{submessage}</span>
+              </>
+            )}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
             {cancelText}
           </Button>
-          <Button color="failure" onClick={onConfirm} disabled={isLoading}>
+          <Button variant="destructive" onClick={onConfirm} disabled={isLoading}>
             {isLoading ? (
               <>
-                <Spinner size="sm" className="mr-2" />
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Deleting...
               </>
             ) : (
               confirmText
             )}
           </Button>
-        </div>
-      </Modal.Footer>
-    </Modal>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

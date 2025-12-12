@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useUser, useAuth } from "@clerk/nextjs";
-import { Spinner } from "flowbite-react";
-import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
+import { Loader2, AlertCircle } from "lucide-react";
 import { specsApi } from "@/lib/api/specs";
 import { IProjectSpec } from "@/types/api-types";
 import { useToast } from "@/components/ToastContainer";
@@ -91,7 +90,7 @@ export default function SpecPage() {
   if (!isLoaded) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <Spinner size="xl" />
+        <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
@@ -100,7 +99,7 @@ export default function SpecPage() {
     return (
       <div className="p-8 max-w-4xl mx-auto">
         <div className="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-800 text-yellow-800 dark:text-yellow-200 p-4 rounded-lg flex items-center">
-          <ExclamationCircleIcon className="h-5 w-5 mr-2" />
+          <AlertCircle className="h-5 w-5 mr-2" />
           <p>Please sign in to {isEdit ? "edit" : "create"} specifications.</p>
         </div>
       </div>
@@ -110,7 +109,7 @@ export default function SpecPage() {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <Spinner size="xl" />
+        <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }

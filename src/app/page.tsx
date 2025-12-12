@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { SignedIn, SignedOut, SignInButton, SignUpButton, useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
-import { Button } from 'flowbite-react';
+import { Button } from "@/components/ui/button";
 import Link from 'next/link';
 
 export default function Home() {
@@ -34,12 +34,12 @@ export default function Home() {
             </p>
             <div className="flex gap-4">
               <SignInButton>
-                <Button color="blue">
+                <Button>
                   Sign In
                 </Button>
               </SignInButton>
               <SignUpButton>
-                <Button color="gray">
+                <Button variant="secondary">
                   Sign Up
                 </Button>
               </SignUpButton>
@@ -50,7 +50,7 @@ export default function Home() {
         <SignedIn>
           <div className="mt-8">
             <Link href="/dashboard">
-              <Button color="blue" size="lg">
+              <Button size="lg">
                 Go to Dashboard
               </Button>
             </Link>

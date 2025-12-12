@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Label, TextInput, Textarea } from "flowbite-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { IProject } from "@/types/api-types";
 
 interface ProjectFormProps {
@@ -34,8 +36,8 @@ export default function ProjectForm({
   return (
     <form id="projectForm" className="space-y-4" onSubmit={handleSubmit}>
       <div>
-        <Label htmlFor="name" value="Project Name" />
-        <TextInput
+        <Label htmlFor="name">Project Name</Label>
+        <Input
           id="name"
           name="name"
           placeholder="Give your project a clear, descriptive name"
@@ -45,8 +47,8 @@ export default function ProjectForm({
         />
       </div>
       <div>
-        <Label htmlFor="summary" value="Project Summary" />
-        <div className="mb-2 text-sm text-gray-500 dark:text-gray-400">
+        <Label htmlFor="summary">Project Summary</Label>
+        <div className="mb-2 text-sm text-muted-foreground">
           Provide a detailed description of your project
         </div>
         <Textarea
@@ -54,7 +56,6 @@ export default function ProjectForm({
           name="summary"
           placeholder="Example: Track construction of a new residential complex on Main Street, including foundation work, structural framing, electrical installations, and interior finishing. Project involves coordination between contractors, regular progress updates, and compliance with local building codes..."
           required
-          rows={12}
           className="font-mono text-sm leading-relaxed"
           value={formData.summary}
           onChange={handleInputChange}

@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Button, Label, TextInput, Card, Spinner } from "flowbite-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 
@@ -83,8 +87,8 @@ export default function SettingsPage() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <Spinner size="xl" />
-          <div className="mt-2 text-gray-600">Loading settings...</div>
+          <Loader2 className="h-8 w-8 animate-spin mx-auto" />
+          <div className="mt-2 text-muted-foreground">Loading settings...</div>
         </div>
       </div>
     );
@@ -98,10 +102,8 @@ export default function SettingsPage() {
         <Card className="col-span-2">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <div className="mb-2 block">
-                <Label htmlFor="firstName" value="First Name" />
-              </div>
-              <TextInput
+              <Label htmlFor="firstName">First Name</Label>
+              <Input
                 id="firstName"
                 value={settings.firstName || ""}
                 onChange={(e) =>
@@ -112,10 +114,8 @@ export default function SettingsPage() {
             </div>
 
             <div>
-              <div className="mb-2 block">
-                <Label htmlFor="lastName" value="Last Name" />
-              </div>
-              <TextInput
+              <Label htmlFor="lastName">Last Name</Label>
+              <Input
                 id="lastName"
                 value={settings.lastName || ""}
                 onChange={(e) =>
@@ -126,10 +126,8 @@ export default function SettingsPage() {
             </div>
 
             <div>
-              <div className="mb-2 block">
-                <Label htmlFor="username" value="Username" />
-              </div>
-              <TextInput
+              <Label htmlFor="username">Username</Label>
+              <Input
                 id="username"
                 value={settings.username || ""}
                 onChange={(e) =>
@@ -140,25 +138,23 @@ export default function SettingsPage() {
             </div>
 
             <div>
-              <div className="mb-2 block">
-                <Label htmlFor="email" value="Email" />
-              </div>
-              <TextInput
+              <Label htmlFor="email">Email</Label>
+              <Input
                 id="email"
                 type="email"
                 value={settings.email || ""}
                 disabled
-                helperText="Email cannot be changed here"
               />
+              <p className="text-sm text-muted-foreground mt-1">Email cannot be changed here</p>
             </div>
 
-            {error && <div className="text-red-600 text-sm mt-2">{error}</div>}
+            {error && <div className="text-destructive text-sm mt-2">{error}</div>}
 
             <div className="flex justify-end">
               <Button type="submit" disabled={isSaving}>
                 {isSaving ? (
                   <>
-                    <Spinner size="sm" className="mr-2" />
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Saving...
                   </>
                 ) : (
@@ -176,7 +172,7 @@ export default function SettingsPage() {
               alt="Profile"
               className="w-32 h-32 rounded-full mx-auto mb-4"
             />
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               Profile picture is managed through your Clerk account
             </p>
           </div>

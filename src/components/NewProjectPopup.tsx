@@ -1,5 +1,15 @@
 import React, { useState } from "react";
-import { Modal, Button, Textarea, Spinner } from "flowbite-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2 } from "lucide-react";
 import { useToast } from "@/components/ToastContainer";
 import axios from "axios";
 
@@ -73,55 +83,48 @@ const NewProjectPopup: React.FC<NewProjectPopupProps> = ({
   const remainingChars = MAX_PROMPT_LENGTH - userPrompt.length;
 
   return (
-    <Modal show={true} onClose={onClose} size="xl">
-      <Modal.Header>Create New Construction Project</Modal.Header>
-      <Modal.Body>
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-2">
-              Project Prompt
-            </h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-              Describe your construction project in detail. Include information
-              about the type of construction, materials, timeline, special
-              requirements, and any specific features or challenges.
-            </p>
+    <Dialog open={true} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>Create New Construction Project</DialogTitle>
+          <DialogDescription>
+            Describe your construction project in detail. Include information
+            about the type of construction, materials, timeline, special
+            requirements, and any specific features or challenges.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-4">
+            <Textarea
+              value={userPrompt}
+              onChange={(e) => setUserPrompt(e.target.value)}
+              placeholder="Example: Build a two-story residential house with 3 bedrooms and 2 bathrooms. The construction should use sustainable materials, include solar panel installation, and meet local energy efficiency standards. Special features include a basement foundation, open-concept living area, and smart home integration. Timeline expected to be 6 months with particular attention to weatherproofing due to local climate conditions..."
+              required
+              disabled={isSubmitting}
+              className="font-mono text-sm leading-relaxed min-h-[300px]"
+            />
+            <div className="text-xs text-muted-foreground text-right">
+              {userPrompt.length} / {MAX_PROMPT_LENGTH} characters
+            </div>
           </div>
-          <form onSubmit={handleSubmit}>
-            <div className="space-y-2">
-              <Textarea
-                value={userPrompt}
-                onChange={(e) => setUserPrompt(e.target.value)}
-                placeholder="Example: Build a two-story residential house with 3 bedrooms and 2 bathrooms. The construction should use sustainable materials, include solar panel installation, and meet local energy efficiency standards. Special features include a basement foundation, open-concept living area, and smart home integration. Timeline expected to be 6 months with particular attention to weatherproofing due to local climate conditions..."
-                required
-                disabled={isSubmitting}
-                rows={12}
-                className="font-mono text-sm leading-relaxed"
-                helperText={`${remainingChars} characters remaining`}
-              />
-              <div className="text-xs text-gray-500 dark:text-gray-400 text-right">
-                {userPrompt.length} / {MAX_PROMPT_LENGTH} characters
-              </div>
-            </div>
-            <div className="flex justify-end space-x-2 mt-4">
-              <Button color="gray" onClick={onClose} disabled={isSubmitting}>
-                Cancel
-              </Button>
-              <Button type="submit" color="blue" disabled={isSubmitting}>
-                {isSubmitting ? (
-                  <>
-                    <Spinner size="sm" className="mr-2" />
-                    Creating Project...
-                  </>
-                ) : (
-                  "Create Project"
-                )}
-              </Button>
-            </div>
-          </form>
-        </div>
-      </Modal.Body>
-    </Modal>
+          <DialogFooter className="mt-4">
+            <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Creating Project...
+                </>
+              ) : (
+                "Create Project"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 };
 
