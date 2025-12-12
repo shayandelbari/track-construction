@@ -97,7 +97,7 @@ A modern web application for managing construction projects, specifications, and
 
 1. Clone the repository:
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/shayandelbari/track-construction.git
    cd track-construction
    ```
 
@@ -284,10 +284,6 @@ The application uses Clerk for authentication and implements a role-based access
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Support
-
-For support, email [support@example.com](mailto:support@example.com) or open an issue in the repository.
 
 ## File Preview Features
 
