@@ -8,13 +8,21 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import { Toast } from "flowbite-react";
 import {
-  CheckCircleIcon,
-  ExclamationCircleIcon,
-  ExclamationTriangleIcon,
-  InformationCircleIcon,
-} from "@heroicons/react/24/outline";
+  Toast,
+  ToastClose,
+  ToastDescription,
+  ToastProvider,
+  ToastTitle,
+  ToastViewport,
+} from "@/components/ui/toast";
+import { useToast as useShadcnToast } from "@/components/ui/use-toast";
+import {
+  CheckCircle,
+  AlertCircle,
+  AlertTriangle,
+  Info,
+} from "lucide-react";
 import { ToastMessage, ToastType, createToast } from "@/lib/toasts";
 
 // Create context for the toast system

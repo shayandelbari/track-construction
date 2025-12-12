@@ -3,24 +3,23 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useUser, useAuth } from "@clerk/nextjs";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
-  Button,
-  Spinner,
-  Badge,
-  Modal,
-  TextInput,
-  Dropdown,
-} from "flowbite-react";
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
-  PencilIcon,
-  TrashIcon,
-  ExclamationCircleIcon,
-  FolderIcon,
-  PlusIcon,
-  ChevronDownIcon,
-  UserPlusIcon,
-  FolderPlusIcon,
-} from "@heroicons/react/24/outline";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Loader2, Pencil, Trash2, AlertCircle, Folder, Plus, ChevronDown, UserPlus, FolderPlus } from "lucide-react";
 import { projectsApi, specsApi, filesApi, permissionsApi } from "@/lib/api";
 import { IProject, IProjectSpec, IProjectFile } from "@/types/api-types";
 import { useToast } from "@/components/ToastContainer";
@@ -246,16 +245,16 @@ export default function ProjectPage() {
   };
 
   // Determine badge color based on role
-  const getRoleBadgeColor = (role?: ProjectRole) => {
+  const getRoleBadgeVariant = (role?: ProjectRole) => {
     switch (role) {
       case ProjectRole.OWNER:
-        return "purple";
+        return "default";
       case ProjectRole.EDITOR:
-        return "blue";
+        return "secondary";
       case ProjectRole.VIEWER:
-        return "gray";
+        return "outline";
       default:
-        return "gray";
+        return "outline";
     }
   };
 
@@ -445,7 +444,7 @@ export default function ProjectPage() {
   if (!isLoaded) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <Spinner size="xl" />
+        <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
@@ -454,7 +453,7 @@ export default function ProjectPage() {
     return (
       <div className="p-8 max-w-4xl mx-auto">
         <div className="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-800 text-yellow-800 dark:text-yellow-200 p-4 rounded-lg flex items-center">
-          <ExclamationCircleIcon className="h-5 w-5 mr-2" />
+          <AlertCircle className="h-5 w-5 mr-2" />
           <p>Please sign in to view project details.</p>
         </div>
       </div>
@@ -464,7 +463,7 @@ export default function ProjectPage() {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <Spinner size="xl" />
+        <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
@@ -473,7 +472,7 @@ export default function ProjectPage() {
     return (
       <div className="p-8 max-w-4xl mx-auto">
         <div className="bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 p-4 rounded-lg flex items-center">
-          <ExclamationCircleIcon className="h-5 w-5 mr-2" />
+          <AlertCircle className="h-5 w-5 mr-2" />
           <p>Project not found or you don&apos;t have access to it.</p>
         </div>
       </div>
@@ -486,7 +485,7 @@ export default function ProjectPage() {
       <div className="flex justify-between items-start mb-8">
         <div className="flex-1 mr-4">
           <div className="flex items-center space-x-3">
-            <FolderIcon className="h-8 w-8 text-blue-500" />
+            <Folder className="h-8 w-8 text-blue-500" />
             <div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
                 {project.name}
@@ -494,7 +493,7 @@ export default function ProjectPage() {
               <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
                 <span>Created: {formatDate(project.createdAt)}</span>
                 <span>Updated: {formatDate(project.updatedAt)}</span>
-                <Badge color={getRoleBadgeColor(userRole)}>
+                <Badge variant={getRoleBadgeVariant(userRole)}>
                   {userRole ?? "Member"}
                 </Badge>
               </div>
@@ -503,37 +502,35 @@ export default function ProjectPage() {
         </div>
         <div className="flex space-x-2 flex-shrink-0">
           <Button
-            color="light"
+            variant="outline"
             size="sm"
             onClick={() => setShowFilesPopup(true)}
-            className="flex items-center"
           >
-            <FolderPlusIcon className="h-4 w-4" />
+            <FolderPlus className="h-4 w-4" />
           </Button>
           {userRole === ProjectRole.OWNER && (
             <>
               <Button
-                color="blue"
                 size="sm"
                 onClick={() => setShowEditModal(true)}
               >
-                <PencilIcon className="h-4 w-4" />
+                <Pencil className="h-4 w-4" />
               </Button>
               <Button
-                color="red"
+                variant="destructive"
                 size="sm"
                 onClick={() => setShowDeleteModal(true)}
               >
-                <TrashIcon className="h-4 w-4" />
+                <Trash2 className="h-4 w-4" />
               </Button>
               <div className="relative">
                 <div
                   className="flex items-center px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
                   onClick={() => setShowShareModal(!showShareModal)}
                 >
-                  <UserPlusIcon className="h-4 w-4 mr-1" />
+                  <UserPlus className="h-4 w-4 mr-1" />
                   Share
-                  <ChevronDownIcon
+                  <ChevronDown
                     className={`h-4 w-4 ml-1 transition-transform ${
                       showShareModal ? "rotate-180" : ""
                     }`}
@@ -547,7 +544,7 @@ export default function ProjectPage() {
                       </h3>
 
                       {/* search input */}
-                      <TextInput
+                      <Input
                         type="text"
                         placeholder="Add people by name or email..."
                         value={searchQuery}
@@ -575,7 +572,7 @@ export default function ProjectPage() {
                           <div className="space-y-2">
                             {isSearching ? (
                               <div className="flex items-center justify-center py-4">
-                                <Spinner size="sm" />
+                                <Loader2 className="h-4 w-4 animate-spin" />
                                 <span className="ml-2 text-gray-500">
                                   Searching...
                                 </span>
@@ -692,48 +689,48 @@ export default function ProjectPage() {
                                           Owner
                                         </span>
                                       ) : (
-                                        <Dropdown
-                                          label={
-                                            <span className="text-sm text-gray-600 dark:text-gray-300">
+                                        <DropdownMenu>
+                                          <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" className="h-auto p-0 text-sm text-gray-600 dark:text-gray-300">
                                               {projectUser.role ===
                                               ProjectRole.EDITOR
                                                 ? "Editor"
                                                 : "Viewer"}
-                                            </span>
-                                          }
-                                          dismissOnClick={true}
-                                        >
-                                          <Dropdown.Item
-                                            onClick={() =>
-                                              handleUpdateUserRole(
-                                                projectUser.id,
-                                                ProjectRole.VIEWER
-                                              )
-                                            }
-                                          >
-                                            Change to Viewer
-                                          </Dropdown.Item>
-                                          <Dropdown.Item
-                                            onClick={() =>
-                                              handleUpdateUserRole(
-                                                projectUser.id,
-                                                ProjectRole.EDITOR
-                                              )
-                                            }
-                                          >
-                                            Change to Editor
-                                          </Dropdown.Item>
-                                          <Dropdown.Divider />
-                                          <Dropdown.Item
-                                            onClick={() => {
-                                              setSelectedUser(projectUser);
-                                              setShowRemoveConfirmation(true);
-                                            }}
-                                            className="text-red-600 dark:text-red-400"
-                                          >
-                                            Remove Access
-                                          </Dropdown.Item>
-                                        </Dropdown>
+                                              <ChevronDown className="ml-1 h-3 w-3" />
+                                            </Button>
+                                          </DropdownMenuTrigger>
+                                          <DropdownMenuContent>
+                                            <DropdownMenuItem
+                                              onClick={() =>
+                                                handleUpdateUserRole(
+                                                  projectUser.id,
+                                                  ProjectRole.VIEWER
+                                                )
+                                              }
+                                            >
+                                              Change to Viewer
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                              onClick={() =>
+                                                handleUpdateUserRole(
+                                                  projectUser.id,
+                                                  ProjectRole.EDITOR
+                                                )
+                                              }
+                                            >
+                                              Change to Editor
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                              onClick={() => {
+                                                setSelectedUser(projectUser);
+                                                setShowRemoveConfirmation(true);
+                                              }}
+                                              className="text-red-600 dark:text-red-400"
+                                            >
+                                              Remove Access
+                                            </DropdownMenuItem>
+                                          </DropdownMenuContent>
+                                        </DropdownMenu>
                                       )}
                                     </div>
                                   </div>
@@ -772,13 +769,13 @@ export default function ProjectPage() {
             </h2>
             {userRole !== ProjectRole.VIEWER && (
               <Button
-                color="blue"
+                variant="default"
                 size="sm"
                 onClick={() =>
                   router.push(`/projects/${project._id}/specs/new`)
                 }
               >
-                <PlusIcon className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 mr-2" />
                 New Spec
               </Button>
             )}
@@ -827,29 +824,29 @@ export default function ProjectPage() {
       />
 
       {/* Edit Project Modal */}
-      <Modal show={showEditModal} onClose={() => setShowEditModal(false)}>
-        <Modal.Header>Edit Project</Modal.Header>
-        <Modal.Body>
+      <Dialog open={showEditModal} onOpenChange={setShowEditModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Project</DialogTitle>
+          </DialogHeader>
           <ProjectForm initialData={project} onSubmit={handleUpdateProject} />
-        </Modal.Body>
-        <Modal.Footer>
-          <Button form="projectForm" type="submit" color="blue">
-            Update Project
-          </Button>
-          <Button color="gray" onClick={() => setShowEditModal(false)}>
-            Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
+          <DialogFooter>
+            <Button form="projectForm" type="submit" variant="default">
+              Update Project
+            </Button>
+            <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Role Selection Modal */}
-      <Modal
-        show={showRoleSelector}
-        onClose={() => setShowRoleSelector(false)}
-        size="sm"
-      >
-        <Modal.Header>Select Access Level</Modal.Header>
-        <Modal.Body>
+      <Dialog open={showRoleSelector} onOpenChange={setShowRoleSelector}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Select Access Level</DialogTitle>
+          </DialogHeader>
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
               <Image
@@ -908,17 +905,15 @@ export default function ProjectPage() {
               </div>
             </div>
           </div>
-        </Modal.Body>
-      </Modal>
+        </DialogContent>
+      </Dialog>
 
       {/* Share Confirmation Modal */}
-      <Modal
-        show={showShareConfirmation}
-        onClose={() => setShowShareConfirmation(false)}
-        size="sm"
-      >
-        <Modal.Header>Confirm Share</Modal.Header>
-        <Modal.Body>
+      <Dialog open={showShareConfirmation} onOpenChange={setShowShareConfirmation}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Share</DialogTitle>
+          </DialogHeader>
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
               <Image
@@ -945,36 +940,34 @@ export default function ProjectPage() {
               </p>
             </div>
           </div>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            color="blue"
-            onClick={handleShareProject}
-            disabled={actionLoading}
-          >
-            {actionLoading ? (
-              <>
-                <Spinner size="sm" className="mr-2" />
-                Sharing...
-              </>
-            ) : (
-              "Confirm Share"
-            )}
-          </Button>
-          <Button color="gray" onClick={() => setShowShareConfirmation(false)}>
-            Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
+          <DialogFooter>
+            <Button
+              variant="default"
+              onClick={handleShareProject}
+              disabled={actionLoading}
+            >
+              {actionLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Sharing...
+                </>
+              ) : (
+                "Confirm Share"
+              )}
+            </Button>
+            <Button variant="secondary" onClick={() => setShowShareConfirmation(false)}>
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Remove Access Confirmation Modal */}
-      <Modal
-        show={showRemoveConfirmation}
-        onClose={() => setShowRemoveConfirmation(false)}
-        size="sm"
-      >
-        <Modal.Header>Remove Access</Modal.Header>
-        <Modal.Body>
+      <Dialog open={showRemoveConfirmation} onOpenChange={setShowRemoveConfirmation}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Remove Access</DialogTitle>
+          </DialogHeader>
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
               <Image
@@ -1000,29 +993,29 @@ export default function ProjectPage() {
               </p>
             </div>
           </div>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            color="red"
-            onClick={() =>
-              selectedUser?.id && handleRemoveUser(selectedUser.id)
-            }
-            disabled={actionLoading}
-          >
-            {actionLoading ? (
-              <>
-                <Spinner size="sm" className="mr-2" />
-                Removing...
-              </>
-            ) : (
-              "Remove Access"
-            )}
-          </Button>
-          <Button color="gray" onClick={() => setShowRemoveConfirmation(false)}>
-            Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
+          <DialogFooter>
+            <Button
+              variant="destructive"
+              onClick={() =>
+                selectedUser?.id && handleRemoveUser(selectedUser.id)
+              }
+              disabled={actionLoading}
+            >
+              {actionLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Removing...
+                </>
+              ) : (
+                "Remove Access"
+              )}
+            </Button>
+            <Button variant="secondary" onClick={() => setShowRemoveConfirmation(false)}>
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Files Popup Modal */}
       <FilesPopup

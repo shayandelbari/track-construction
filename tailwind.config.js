@@ -1,8 +1,6 @@
-import * as flowbite from "flowbite-react/tailwind";
-
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}", flowbite.content()],
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   darkMode: ["class", "class"],
   theme: {
   	extend: {
@@ -77,5 +75,5 @@ module.exports = {
   		}
   	}
   },
-  plugins: [flowbite.plugin(), require("tailwindcss-animate")],
+  plugins: [require("tailwindcss-animate")],
 };

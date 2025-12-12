@@ -1,11 +1,17 @@
 import { useState, useEffect } from "react";
-import { Button, Modal } from "flowbite-react";
+import { Button } from "@/components/ui/button";
 import {
-  ArrowDownTrayIcon,
-  XMarkIcon,
-  ArrowsPointingOutIcon,
-  ArrowsPointingInIcon,
-} from "@heroicons/react/24/outline";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Download,
+  X,
+  Maximize2,
+  Minimize2,
+} from "lucide-react";
 import { IProjectFile } from "@/types/api-types";
 import Image from "next/image";
 
@@ -129,34 +135,34 @@ export default function FilePreview({
     >
       <div className="absolute top-2 right-2 z-10 flex items-center space-x-2">
         <Button
-          color="gray"
+          variant="secondary"
           size="sm"
           onClick={handleDownload}
-          className="!bg-white/90 hover:!bg-white dark:!bg-gray-800/90 dark:hover:!bg-gray-800"
+          className="bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800"
         >
-          <ArrowDownTrayIcon className="h-4 w-4" />
+          <Download className="h-4 w-4" />
         </Button>
         {showPreview && (
           <>
             <Button
-              color="gray"
+              variant="secondary"
               size="sm"
               onClick={() => setIsFullscreen(!isFullscreen)}
-              className="!bg-white/90 hover:!bg-white dark:!bg-gray-800/90 dark:hover:!bg-gray-800"
+              className="bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800"
             >
               {isFullscreen ? (
-                <ArrowsPointingInIcon className="h-4 w-4" />
+                <Minimize2 className="h-4 w-4" />
               ) : (
-                <ArrowsPointingOutIcon className="h-4 w-4" />
+                <Maximize2 className="h-4 w-4" />
               )}
             </Button>
             <Button
-              color="gray"
+              variant="secondary"
               size="sm"
               onClick={onClose}
-              className="!bg-white/90 hover:!bg-white dark:!bg-gray-800/90 dark:hover:!bg-gray-800"
+              className="bg-white/90 hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-800"
             >
-              <XMarkIcon className="h-4 w-4" />
+              <X className="h-4 w-4" />
             </Button>
           </>
         )}
@@ -167,20 +173,11 @@ export default function FilePreview({
 
   if (showPreview) {
     return (
-      <Modal
-        show={true}
-        onClose={onClose || (() => {})}
-        size={isFullscreen ? "7xl" : "4xl"}
-        className="!p-0"
-        theme={{
-          content: {
-            base: "relative h-full w-full p-0 rounded-lg",
-            inner: "relative rounded-lg h-full overflow-hidden",
-          },
-        }}
-      >
-        <Modal.Body className="p-0 h-full">{previewContent}</Modal.Body>
-      </Modal>
+      <Dialog open={true} onOpenChange={onClose || (() => {})}>
+        <DialogContent className={`p-0 ${isFullscreen ? 'max-w-7xl' : 'max-w-4xl'} h-full`}>
+          {previewContent}
+        </DialogContent>
+      </Dialog>
     );
   }
 

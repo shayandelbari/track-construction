@@ -1,8 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Table, Button, Badge, Spinner } from "flowbite-react";
-import { PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Pencil, Trash2, Loader2 } from "lucide-react";
 import { IProjectSpec } from "@/types/api-types";
 import { useToast } from "./ToastContainer";
 import { mapApiErrorToToast, ToastType, createToast } from "@/lib/toasts";
@@ -64,16 +73,16 @@ export default function SpecTable({
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusVariant = (status: string) => {
     switch (status) {
       case "completed":
-        return "success";
+        return "default";
       case "in_progress":
-        return "info";
+        return "secondary";
       case "blocked":
-        return "failure";
+        return "destructive";
       default:
-        return "warning";
+        return "outline";
     }
   };
 
@@ -84,101 +93,101 @@ export default function SpecTable({
       .join(" ");
   };
 
-  const getCategoryColor = (tag: string) => {
-    // Create a consistent color based on the tag string
-    const colors = {
-      infrastructure: "blue",
-      design: "purple",
-      planning: "indigo",
-      maintenance: "cyan",
-      repair: "orange",
-      safety: "red",
-      environmental: "green",
-      other: "gray",
+  const getCategoryVariant = (tag: string) => {
+    // Create a consistent variant based on the tag string
+    const variants = {
+      infrastructure: "default",
+      design: "secondary",
+      planning: "outline",
+      maintenance: "secondary",
+      repair: "outline",
+      safety: "destructive",
+      environmental: "default",
+      other: "outline",
     } as const;
 
-    return colors[tag.toLowerCase() as keyof typeof colors] || "gray";
+    return variants[tag.toLowerCase() as keyof typeof variants] || "outline";
   };
 
   return (
     <>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
         <div className="overflow-x-auto">
-          <Table hoverable>
-            <Table.Head className="bg-gray-50 dark:bg-gray-800">
-              <Table.HeadCell className="w-1/5">Name</Table.HeadCell>
-              <Table.HeadCell className="w-1/6">Location</Table.HeadCell>
-              <Table.HeadCell className="w-1/4">Decison</Table.HeadCell>
-              <Table.HeadCell className="w-1/8">Category</Table.HeadCell>
-              <Table.HeadCell className="w-1/8">Status</Table.HeadCell>
-              <Table.HeadCell className="w-1/8">Due Date</Table.HeadCell>
-              {!isViewer && (
-                <Table.HeadCell className="w-1/8">Actions</Table.HeadCell>
-              )}
-            </Table.Head>
-            <Table.Body>
+          <Table>
+            <TableHeader className="bg-gray-50 dark:bg-gray-800">
+              <TableRow>
+                <TableHead className="w-1/5">Name</TableHead>
+                <TableHead className="w-1/6">Location</TableHead>
+                <TableHead className="w-1/4">Decision</TableHead>
+                <TableHead className="w-1/8">Category</TableHead>
+                <TableHead className="w-1/8">Status</TableHead>
+                <TableHead className="w-1/8">Due Date</TableHead>
+                {!isViewer && (
+                  <TableHead className="w-1/8">Actions</TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {specs.map((spec) => (
-                <Table.Row
+                <TableRow
                   key={spec._id}
                   className="cursor-pointer"
                   onClick={() => onSpecSelect(spec)}
                 >
-                  <Table.Cell>{spec.name}</Table.Cell>
-                  <Table.Cell>{spec.location}</Table.Cell>
-                  <Table.Cell>
+                  <TableCell>{spec.name}</TableCell>
+                  <TableCell>{spec.location}</TableCell>
+                  <TableCell>
                     <div className="max-w-xs truncate">{spec.description}</div>
-                  </Table.Cell>
-                  <Table.Cell>
+                  </TableCell>
+                  <TableCell>
                     <Badge
-                      color={getCategoryColor(spec.tag)}
+                      variant={getCategoryVariant(spec.tag)}
                       className="font-medium"
-                      size="sm"
                     >
                       {spec.tag}
                     </Badge>
-                  </Table.Cell>
-                  <Table.Cell>
+                  </TableCell>
+                  <TableCell>
                     <Badge
-                      color={getStatusColor(spec.status)}
+                      variant={getStatusVariant(spec.status)}
                       className="font-medium"
-                      size="sm"
                     >
                       {formatStatus(spec.status)}
                     </Badge>
-                  </Table.Cell>
-                  <Table.Cell>
+                  </TableCell>
+                  <TableCell>
                     {spec.dueDate
                       ? new Date(spec.dueDate).toLocaleDateString()
                       : "-"}
-                  </Table.Cell>
+                  </TableCell>
                   {!isViewer && (
-                    <Table.Cell>
+                    <TableCell>
                       <div className="flex gap-2">
                         <Button
                           size="sm"
-                          color="gray"
+                          variant="outline"
                           onClick={(e) => handleEditClick(e, spec)}
                           disabled={isEditing}
                         >
                           {isEditing ? (
-                            <Spinner size="sm" />
+                            <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
-                            <PencilIcon className="h-4 w-4" />
+                            <Pencil className="h-4 w-4" />
                           )}
                         </Button>
                         <Button
                           size="sm"
-                          color="failure"
+                          variant="outline"
                           onClick={(e) => handleDeleteClick(e, spec)}
                         >
-                          <TrashIcon className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                    </Table.Cell>
+                    </TableCell>
                   )}
-                </Table.Row>
+                </TableRow>
               ))}
-            </Table.Body>
+            </TableBody>
           </Table>
         </div>
       </div>

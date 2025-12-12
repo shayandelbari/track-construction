@@ -1,6 +1,12 @@
 import { useRef, useState } from "react";
-import { Modal, Button, Spinner } from "flowbite-react";
-import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Upload, Loader2 } from "lucide-react";
 import { IProjectFile } from "@/types/api-types";
 import { ProjectRole } from "@/lib/permissions";
 import FileList from "./FileList";
@@ -45,13 +51,11 @@ export default function FilesPopup({
   };
 
   return (
-    <Modal show={show} onClose={onClose} size="4xl">
-      <Modal.Header>
-        <div className="flex justify-between items-center w-full">
-          <h3 className="text-xl font-semibold">Project Files</h3>
-        </div>
-      </Modal.Header>
-      <Modal.Body>
+    <Dialog open={show} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl max-h-[90vh]">
+        <DialogHeader>
+          <DialogTitle>Project Files</DialogTitle>
+        </DialogHeader>
         <div className="max-h-[70vh] overflow-y-auto">
           <FileList
             files={files}
@@ -62,10 +66,8 @@ export default function FilesPopup({
             isLoading={isLoading}
           />
         </div>
-      </Modal.Body>
-      <Modal.Footer>
         {userRole !== ProjectRole.VIEWER && (
-          <div>
+          <div className="flex justify-end">
             <input
               type="file"
               ref={fileInputRef}
@@ -87,26 +89,26 @@ export default function FilesPopup({
               ].join(",")}
             />
             <Button
-              color="blue"
+              variant="default"
               size="sm"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
             >
               {isUploading ? (
                 <>
-                  <Spinner size="sm" className="mr-2" />
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
                   Uploading...
                 </>
               ) : (
                 <>
-                  <ArrowUpTrayIcon className="h-4 w-4 mr-2" />
+                  <Upload className="h-4 w-4 mr-2" />
                   Upload File
                 </>
               )}
             </Button>
           </div>
         )}
-      </Modal.Footer>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   );
 }

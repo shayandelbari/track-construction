@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
-import { Button, Spinner, Avatar } from "flowbite-react";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  TrashIcon,
-  DocumentIcon,
-  PhotoIcon,
-  EyeIcon,
-  ArrowDownTrayIcon,
-  UserCircleIcon,
-} from "@heroicons/react/24/outline";
+  Trash2,
+  FileText,
+  Image,
+  Eye,
+  Download,
+  User,
+  Loader2,
+} from "lucide-react";
 import { IProjectFile } from "@/types/api-types";
 import { usersApi } from "@/lib/api/users";
 import ConfirmationModal from "./ConfirmationModal";
@@ -106,7 +108,7 @@ export default function FileList({
   if (isLoading) {
     return (
       <div className="flex justify-center py-8">
-        <Spinner size="lg" />
+        <Loader2 className="h-6 w-6 animate-spin" />
         <span className="ml-3 text-gray-500">Loading files...</span>
       </div>
     );
@@ -135,9 +137,9 @@ export default function FileList({
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center space-x-3">
                     {file.fileType?.startsWith("image/") ? (
-                      <PhotoIcon className="h-6 w-6 text-blue-500" />
+                      <Image className="h-6 w-6 text-blue-500" />
                     ) : (
-                      <DocumentIcon className="h-6 w-6 text-gray-500" />
+                      <FileText className="h-6 w-6 text-gray-500" />
                     )}
                     <div>
                       <h3 className="text-sm font-medium text-gray-900 dark:text-white break-all">
@@ -160,19 +162,19 @@ export default function FileList({
                   <div className="flex items-center space-x-2">
                     {user ? (
                       <>
-                        <Avatar
-                          img={user.imageUrl}
-                          alt={user.fullName}
-                          rounded
-                          size="xs"
-                        />
+                        <Avatar className="h-6 w-6">
+                          <AvatarImage src={user.imageUrl} alt={user.fullName} />
+                          <AvatarFallback>
+                            <User className="h-3 w-3" />
+                          </AvatarFallback>
+                        </Avatar>
                         <span className="text-sm text-gray-600 dark:text-gray-300">
                           {user.fullName}
                         </span>
                       </>
                     ) : (
                       <>
-                        <UserCircleIcon className="h-6 w-6 text-gray-400" />
+                        <User className="h-6 w-6 text-gray-400" />
                         <span className="text-sm text-gray-600 dark:text-gray-300">
                           Unknown User
                         </span>
@@ -189,26 +191,26 @@ export default function FileList({
                 {/* Actions */}
                 <div className="flex items-center justify-end space-x-2">
                   <Button
-                    color="gray"
-                    size="xs"
+                    variant="outline"
+                    size="sm"
                     onClick={() => handleDownload(file.fileUrl, file.fileName)}
                   >
-                    <ArrowDownTrayIcon className="h-4 w-4" />
+                    <Download className="h-4 w-4" />
                   </Button>
                   <Button
-                    color="gray"
-                    size="xs"
+                    variant="outline"
+                    size="sm"
                     onClick={() => handlePreviewClick(file)}
                   >
-                    <EyeIcon className="h-4 w-4" />
+                    <Eye className="h-4 w-4" />
                   </Button>
                   {canDelete && (
                     <Button
-                      color="gray"
-                      size="xs"
+                      variant="outline"
+                      size="sm"
                       onClick={() => handleDeleteClick(file)}
                     >
-                      <TrashIcon className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   )}
                 </div>

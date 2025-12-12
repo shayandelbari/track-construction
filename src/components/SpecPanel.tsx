@@ -1,23 +1,28 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { Button, Spinner, Badge, Textarea, Avatar, Tabs } from "flowbite-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  XMarkIcon,
-  TagIcon,
-  MapPinIcon,
-  CalendarIcon,
-  ArrowsPointingInIcon,
-  ArrowsPointingOutIcon,
-  ClipboardDocumentCheckIcon,
-  PaperAirplaneIcon,
-  PencilIcon,
-  TrashIcon,
-  ArrowUpTrayIcon,
-  PhotoIcon,
-  DocumentIcon,
-  EyeIcon,
-} from "@heroicons/react/24/outline";
+  X,
+  Tag,
+  MapPin,
+  Calendar,
+  Minimize2,
+  Maximize2,
+  ClipboardCheck,
+  Send,
+  Pencil,
+  Trash2,
+  Upload,
+  Image,
+  FileText,
+  Eye,
+  Loader2,
+} from "lucide-react";
 import { IProjectSpec, IProjectFile, DiscussionItem } from "@/types/api-types";
 import { useToast } from "./ToastContainer";
 import { mapApiErrorToToast, ToastType, createToast } from "@/lib/toasts";
