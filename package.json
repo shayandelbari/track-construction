@@ -9,7 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@clerk/nextjs": "^6.12.2",
+    "@clerk/nextjs": "^6.23.3",
     "@heroicons/react": "^2.2.0",
     "@types/busboy": "^1.5.4",
     "@types/formidable": "^3.4.5",
