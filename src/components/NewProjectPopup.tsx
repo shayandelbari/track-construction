@@ -80,8 +80,6 @@ const NewProjectPopup: React.FC<NewProjectPopupProps> = ({
     }
   };
 
-  const remainingChars = MAX_PROMPT_LENGTH - userPrompt.length;
-
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl">
