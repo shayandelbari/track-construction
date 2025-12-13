@@ -1,10 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import {
   Download,
@@ -32,12 +30,6 @@ export default function FilePreview({
   const [textContent, setTextContent] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    if (showPreview && isTextFile(file.fileType) && !textContent) {
-      loadTextContent();
-    }
-  }, [showPreview, file.fileUrl]);
-
   const isTextFile = (fileType: string) => {
     return (
       fileType === "text/plain" ||
@@ -46,7 +38,7 @@ export default function FilePreview({
     );
   };
 
-  const loadTextContent = async () => {
+  const loadTextContent = useCallback(async () => {
     try {
       setIsLoading(true);
       const response = await fetch(file.fileUrl);
@@ -57,7 +49,13 @@ export default function FilePreview({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [file.fileUrl]);
+
+  useEffect(() => {
+    if (showPreview && isTextFile(file.fileType) && !textContent) {
+      loadTextContent();
+    }
+  }, [showPreview, file.fileUrl, file.fileType, loadTextContent, textContent]);
 
   const handleDownload = async () => {
     try {
@@ -80,20 +78,17 @@ export default function FilePreview({
     if (file.fileType.startsWith("image/")) {
       return (
         <div
-          className={`flex items-center justify-center ${
+          className={`flex items-center justify-center relative ${
             showPreview ? "h-full min-h-[400px]" : "h-64"
           }`}
         >
           <Image
             src={file.fileUrl}
             alt={file.fileName}
+            fill
             className={`
-              rounded-lg
-              ${
-                showPreview
-                  ? "max-h-[calc(100vh-8rem)] max-w-full object-contain"
-                  : "max-h-64 w-full object-contain"
-              }
+              rounded-lg object-contain
+              ${showPreview ? "" : "max-h-64"}
             `}
           />
         </div>

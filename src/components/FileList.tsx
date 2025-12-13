@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Trash2,
   FileText,
-  Image,
+  Image as ImageIcon,
   Eye,
   Download,
   User,
@@ -137,9 +137,9 @@ export default function FileList({
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center space-x-3">
                     {file.fileType?.startsWith("image/") ? (
-                      <Image className="h-6 w-6 text-blue-500" />
+                      <ImageIcon className="h-6 w-6 text-blue-500" aria-hidden="true"/>
                     ) : (
-                      <FileText className="h-6 w-6 text-gray-500" />
+                      <FileText className="h-6 w-6 text-gray-500" aria-hidden="true"/>
                     )}
                     <div>
                       <h3 className="text-sm font-medium text-gray-900 dark:text-white break-all">

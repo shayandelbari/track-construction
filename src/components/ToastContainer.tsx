@@ -11,12 +11,7 @@ import React, {
 import {
   Toast,
   ToastClose,
-  ToastDescription,
-  ToastProvider,
-  ToastTitle,
-  ToastViewport,
 } from "@/components/ui/toast";
-import { useToast as useShadcnToast } from "@/components/ui/use-toast";
 import {
   CheckCircle,
   AlertCircle,
@@ -59,13 +54,13 @@ const ToastList = React.memo(function ToastList({
   const getToastIcon = (type: ToastType) => {
     switch (type) {
       case ToastType.SUCCESS:
-        return <CheckCircleIcon className="h-5 w-5 text-green-500" />;
+        return <CheckCircle className="h-5 w-5 text-green-500" />;
       case ToastType.ERROR:
-        return <ExclamationCircleIcon className="h-5 w-5 text-red-500" />;
+        return <AlertCircle className="h-5 w-5 text-red-500" />;
       case ToastType.WARNING:
-        return <ExclamationTriangleIcon className="h-5 w-5 text-yellow-500" />;
+        return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
       case ToastType.INFO:
-        return <InformationCircleIcon className="h-5 w-5 text-blue-500" />;
+        return <Info className="h-5 w-5 text-blue-500" />;
       default:
         return null;
     }
@@ -105,7 +100,7 @@ const ToastList = React.memo(function ToastList({
               )}
               <div>{toast.message}</div>
             </div>
-            <Toast.Toggle onDismiss={() => removeToast(toast.id)} />
+            <ToastClose onClick={() => removeToast(toast.id)} />
           </div>
         </Toast>
       ))}

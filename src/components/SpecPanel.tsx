@@ -1,26 +1,26 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  X,
-  Tag,
-  MapPin,
-  Calendar,
-  Minimize2,
-  Maximize2,
-  ClipboardCheck,
-  Send,
   Pencil,
   Trash2,
-  Upload,
-  Image,
+  Image as ImageIcon,
   FileText,
   Eye,
+  Minimize2,
+  Maximize2,
+  X,
+  Tag,
+  ClipboardCheck,
+  Calendar,
+  MapPin,
+  Send,
+  Upload,
   Loader2,
 } from "lucide-react";
 import { IProjectSpec, IProjectFile, DiscussionItem } from "@/types/api-types";
@@ -34,6 +34,7 @@ import { formatDistanceToNow, format, isAfter, subDays } from "date-fns";
 import { useRouter } from "next/navigation";
 import { ConfirmationModal } from "@/components";
 import FilePreview from "./FilePreview";
+import { AvatarImage } from "@radix-ui/react-avatar";
 
 interface SpecPanelProps {
   readonly spec: IProjectSpec;
@@ -76,16 +77,7 @@ export default function SpecPanel({
   const [showPreview, setShowPreview] = useState(false);
   const [activeTab, setActiveTab] = useState("decision");
 
-  useEffect(() => {
-    if (show) {
-      fetchDiscussionItems();
-      // Set up polling for new items every 10 seconds
-      const interval = setInterval(fetchDiscussionItems, 10000);
-      return () => clearInterval(interval);
-    }
-  }, [show, spec._id]);
-
-  const fetchDiscussionItems = async () => {
+  const fetchDiscussionItems = useCallback(async () => {
     try {
       setLoading(true);
       const [commentsData, filesData] = await Promise.all([
@@ -129,20 +121,29 @@ export default function SpecPanel({
     } finally {
       setLoading(false);
     }
-  };
+  }, [spec._id, projectId, showToast]);
 
-  const getStatusColor = (status: string) => {
+  useEffect(() => {
+    if (show) {
+      fetchDiscussionItems();
+      // Set up polling for new items every 10 seconds
+      const interval = setInterval(fetchDiscussionItems, 10000);
+      return () => clearInterval(interval);
+    }
+  }, [show, spec._id, fetchDiscussionItems]);
+
+  const getStatusVariant = (status: string) => {
     switch (status.toLowerCase()) {
       case "completed":
-        return "success";
-      case "in_progress":
-        return "info";
-      case "blocked":
-        return "failure";
-      case "pending":
-        return "warning";
-      default:
         return "default";
+      case "in_progress":
+        return "secondary";
+      case "blocked":
+        return "destructive";
+      case "pending":
+        return "outline";
+      default:
+        return "outline";
     }
   };
 
@@ -254,8 +255,7 @@ export default function SpecPanel({
       showToast(
         createToast(
           ToastType.SUCCESS,
-          `${
-            selectedItem.type === "comment" ? "Comment" : "File"
+          `${selectedItem.type === "comment" ? "Comment" : "File"
           } deleted successfully`
         )
       );
@@ -350,7 +350,7 @@ export default function SpecPanel({
         loadTextFileContent(item.file.fileUrl, item.file._id);
       }
     });
-  }, [discussionItems]);
+  }, [discussionItems, textFileContents]);
 
   if (!show) return null;
 
@@ -360,12 +360,9 @@ export default function SpecPanel({
         <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
           <div className="flex justify-between items-start mb-3">
             <div className="flex items-center space-x-3">
-              <Avatar
-                img={item.user?.imageUrl}
-                alt={item.user?.fullName ?? "User"}
-                rounded
-                size="sm"
-              />
+              <Avatar>
+                <AvatarImage src={item.user?.imageUrl} alt={item.user?.fullName ?? "User"} />
+              </Avatar>
               <span className="text-base font-medium text-gray-900 dark:text-white">
                 {item.user?.fullName ?? "Anonymous User"}
               </span>
@@ -378,22 +375,22 @@ export default function SpecPanel({
                 <div className="flex items-center space-x-2 ml-2">
                   <Button
                     color="gray"
-                    size="xs"
+                    size="sm"
                     onClick={() => handleEditComment(item._id)}
                     disabled={isSubmitting}
                   >
-                    <PencilIcon className="h-4 w-4" />
+                    <Pencil className="h-4 w-4" />
                   </Button>
                   <Button
                     color="gray"
-                    size="xs"
+                    size="sm"
                     onClick={() => {
                       setSelectedItem(item);
                       setShowDeleteModal(true);
                     }}
                     disabled={isSubmitting}
                   >
-                    <TrashIcon className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
               )}
@@ -425,7 +422,7 @@ export default function SpecPanel({
                   disabled={isSubmitting || !editedContent.trim()}
                 >
                   {isSubmitting ? (
-                    <Spinner size="sm" className="mr-2" />
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   ) : (
                     "Save"
                   )}
@@ -449,9 +446,9 @@ export default function SpecPanel({
             <div className="flex justify-between items-start">
               <div className="flex items-center space-x-3">
                 {item.file.fileType?.startsWith("image/") ? (
-                  <PhotoIcon className="h-5 w-5 text-blue-500" />
+                  <ImageIcon className="h-5 w-5 text-blue-500" aria-hidden="true" />
                 ) : (
-                  <DocumentIcon className="h-5 w-5 text-gray-500" />
+                  <FileText className="h-5 w-5 text-gray-500" aria-hidden="true" />
                 )}
                 <a
                   href={item.file.fileUrl}
@@ -468,24 +465,24 @@ export default function SpecPanel({
                 </span>
                 <Button
                   color="gray"
-                  size="xs"
+                  size="sm"
                   onClick={() => {
                     setSelectedFile(item.file as IProjectFile);
                     setShowPreview(true);
                   }}
                 >
-                  <EyeIcon className="h-4 w-4" />
+                  <Eye className="h-4 w-4" />
                 </Button>
                 {!isViewer && (
                   <Button
                     color="gray"
-                    size="xs"
+                    size="sm"
                     onClick={() => {
                       setSelectedItem(item);
                       setShowDeleteModal(true);
                     }}
                   >
-                    <TrashIcon className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" />
                   </Button>
                 )}
               </div>
@@ -505,9 +502,8 @@ export default function SpecPanel({
     <>
       {/* Backdrop for closing when clicking outside */}
       <button
-        className={`fixed inset-0 ${
-          isFullScreen ? "bg-black/20 backdrop-blur-sm" : ""
-        } z-40 border-0 bg-transparent`}
+        className={`fixed inset-0 ${isFullScreen ? "bg-black/20 backdrop-blur-sm" : ""
+          } z-40 border-0 bg-transparent`}
         onClick={onClose}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -519,16 +515,14 @@ export default function SpecPanel({
 
       {/* Main panel */}
       <div
-        className={`fixed transition-all duration-300 ease-in-out ${
-          isFullScreen
+        className={`fixed transition-all duration-300 ease-in-out ${isFullScreen
             ? "inset-4 z-50 rounded-xl flex justify-center"
             : "inset-y-4 right-4 w-[600px] rounded-l-xl"
-        } bg-white dark:bg-gray-800 shadow-2xl z-50`}
+          } bg-white dark:bg-gray-800 shadow-2xl z-50`}
       >
         <div
-          className={`h-full flex flex-col rounded-xl overflow-hidden ${
-            isFullScreen ? "w-full max-w-5xl" : "w-full"
-          }`}
+          className={`h-full flex flex-col rounded-xl overflow-hidden ${isFullScreen ? "w-full max-w-5xl" : "w-full"
+            }`}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -546,7 +540,7 @@ export default function SpecPanel({
                     className="px-2"
                     title="Edit specification"
                   >
-                    <PencilIcon className="h-4 w-4" />
+                    <Pencil className="h-4 w-4" />
                   </Button>
                   <Button
                     color="gray"
@@ -555,7 +549,7 @@ export default function SpecPanel({
                     className="px-2"
                     title="Delete specification"
                   >
-                    <TrashIcon className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
               )}
@@ -569,9 +563,9 @@ export default function SpecPanel({
                 title={isFullScreen ? "Exit full screen" : "Full screen"}
               >
                 {isFullScreen ? (
-                  <ArrowsPointingInIcon className="h-4 w-4" />
+                  <Minimize2 className="h-4 w-4" />
                 ) : (
-                  <ArrowsPointingOutIcon className="h-4 w-4" />
+                  <Maximize2 className="h-4 w-4" />
                 )}
               </Button>
               <Button
@@ -581,7 +575,7 @@ export default function SpecPanel({
                 className="px-2"
                 title="Close panel"
               >
-                <XMarkIcon className="h-4 w-4" />
+                <X className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -594,19 +588,18 @@ export default function SpecPanel({
               <div>
                 {/* Category/Tag Row */}
                 <div className="flex items-center space-x-4 py-3">
-                  <TagIcon className="h-6 w-6 text-gray-400" />
-                  <Badge className="px-4 py-2 text-sm" color="gray" size="lg">
+                  <Tag className="h-6 w-6 text-gray-400" />
+                  <Badge variant="secondary" className="px-4 py-2 text-sm">
                     {spec.tag}
                   </Badge>
                 </div>
 
                 {/* Status Row */}
                 <div className="flex items-center space-x-4 py-3">
-                  <ClipboardDocumentCheckIcon className="h-6 w-6 text-gray-400" />
+                  <ClipboardCheck className="h-6 w-6 text-gray-400" />
                   <Badge
-                    color={getStatusColor(spec.status)}
+                    variant={getStatusVariant(spec.status)}
                     className="px-4 py-2 text-sm"
-                    size="lg"
                   >
                     {spec.status.charAt(0).toUpperCase() +
                       spec.status.slice(1).replace("_", " ")}
@@ -615,7 +608,7 @@ export default function SpecPanel({
 
                 {/* Due Date Row */}
                 <div className="flex items-center space-x-4 py-3">
-                  <CalendarIcon className="h-6 w-6 text-gray-400" />
+                  <Calendar className="h-6 w-6 text-gray-400" />
                   <span className="text-sm text-gray-600 dark:text-gray-300">
                     {spec.dueDate ? formatDate(spec.dueDate) : "No due date"}
                   </span>
@@ -623,7 +616,7 @@ export default function SpecPanel({
 
                 {/* Location Row */}
                 <div className="flex items-center space-x-4 py-3">
-                  <MapPinIcon className="h-6 w-6 text-gray-400" />
+                  <MapPin className="h-6 w-6 text-gray-400" />
                   <span className="text-sm text-gray-600 dark:text-gray-300">
                     {spec.location}
                   </span>
@@ -644,110 +637,100 @@ export default function SpecPanel({
             </div>
 
             {/* Tabbed Content */}
-            <div className="[&_button]:border-b-0 [&_button]:focus:outline-none [&_button]:focus:ring-0">
-              <Tabs aria-label="Specification tabs">
-                <Tabs.Item
-                  active={activeTab === "decision"}
-                  title="Decision"
-                  onClick={() => setActiveTab("decision")}
-                >
-                  <div className="px-8 py-6">
-                    {spec.description ? (
-                      <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-                        {spec.description}
-                      </div>
-                    ) : (
-                      <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                        No decision has been made yet.
-                      </div>
-                    )}
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="decision">Decision</TabsTrigger>
+                <TabsTrigger value="discussion">Discussion</TabsTrigger>
+              </TabsList>
+              <TabsContent value="decision" className="px-8 py-6">
+                {spec.description ? (
+                  <div className="text-base text-gray-600 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
+                    {spec.description}
                   </div>
-                </Tabs.Item>
-                <Tabs.Item
-                  active={activeTab === "discussion"}
-                  title="Discussion"
-                  onClick={() => setActiveTab("discussion")}
-                >
-                  <div className="px-8 py-6">
-                    <div className="space-y-6">
-                      {/* Input Area */}
-                      <div className="pb-6">
-                        <div className="flex space-x-3">
-                          <div className="flex-1 relative">
-                            <Textarea
-                              value={newComment}
-                              onChange={(e) => setNewComment(e.target.value)}
-                              placeholder="Write a comment..."
-                              rows={3}
-                              className="block w-full"
+                ) : (
+                  <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                    No decision has been made yet.
+                  </div>
+                )}
+              </TabsContent>
+              <TabsContent value="discussion" className="px-8 py-6">
+                <div className="space-y-6">
+                  {/* Input Area */}
+                  <div className="pb-6">
+                    <div className="flex space-x-3">
+                      <div className="flex-1 relative">
+                        <Textarea
+                          value={newComment}
+                          onChange={(e) => setNewComment(e.target.value)}
+                          placeholder="Write a comment..."
+                          rows={3}
+                          className="block w-full"
+                        />
+                      </div>
+                      <div className="flex flex-col space-y-2">
+                        <Button
+                          color="blue"
+                          size="sm"
+                          onClick={handleSubmitComment}
+                          disabled={isSubmitting || !newComment.trim()}
+                          className="px-4"
+                        >
+                          {isSubmitting ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Send className="h-5 w-5" />
+                          )}
+                        </Button>
+                        {!isViewer && (
+                          <div>
+                            <input
+                              type="file"
+                              ref={fileInputRef}
+                              onChange={handleFileUpload}
+                              className="hidden"
+                              accept={[
+                                "image/*",
+                                ".pdf",
+                                ".doc",
+                                ".docx",
+                                ".xls",
+                                ".xlsx",
+                                ".txt",
+                                ".csv",
+                                ".md",
+                                ".zip",
+                                ".rar",
+                                ".7z",
+                              ].join(",")}
                             />
-                          </div>
-                          <div className="flex flex-col space-y-2">
                             <Button
-                              color="blue"
+                              color="gray"
                               size="sm"
-                              onClick={handleSubmitComment}
-                              disabled={isSubmitting || !newComment.trim()}
+                              onClick={() => fileInputRef.current?.click()}
+                              disabled={isUploading}
                               className="px-4"
                             >
-                              {isSubmitting ? (
-                                <Spinner size="sm" className="mr-2" />
+                              {isUploading ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                               ) : (
-                                <PaperAirplaneIcon className="h-5 w-5" />
+                                <Upload className="h-5 w-5" />
                               )}
                             </Button>
-                            {!isViewer && (
-                              <div>
-                                <input
-                                  type="file"
-                                  ref={fileInputRef}
-                                  onChange={handleFileUpload}
-                                  className="hidden"
-                                  accept={[
-                                    "image/*",
-                                    ".pdf",
-                                    ".doc",
-                                    ".docx",
-                                    ".xls",
-                                    ".xlsx",
-                                    ".txt",
-                                    ".csv",
-                                    ".md",
-                                    ".zip",
-                                    ".rar",
-                                    ".7z",
-                                  ].join(",")}
-                                />
-                                <Button
-                                  color="gray"
-                                  size="sm"
-                                  onClick={() => fileInputRef.current?.click()}
-                                  disabled={isUploading}
-                                  className="px-4"
-                                >
-                                  {isUploading ? (
-                                    <Spinner size="sm" className="mr-2" />
-                                  ) : (
-                                    <ArrowUpTrayIcon className="h-5 w-5" />
-                                  )}
-                                </Button>
-                              </div>
-                            )}
                           </div>
-                        </div>
-                      </div>
-
-                      {/* Discussion Items */}
-                      <div className="space-y-4">
-                        {discussionItems.map((item) => (
-                          <div key={item._id}>{renderDiscussionItem(item)}</div>
-                        ))}
+                        )}
                       </div>
                     </div>
                   </div>
-                </Tabs.Item>
-              </Tabs>
-            </div>
+
+                  {/* Discussion Items */}
+                  <div className="space-y-4">
+                    {discussionItems.map((item) => (
+                      <div key={item._id}>{renderDiscussionItem(item)}</div>
+                    ))}
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
           </div>
         </div>
       </div>
@@ -760,9 +743,8 @@ export default function SpecPanel({
           setSelectedItem(null);
         }}
         onConfirm={handleDeleteItem}
-        title={`Delete ${
-          selectedItem?.type === "comment" ? "Comment" : "File"
-        }`}
+        title={`Delete ${selectedItem?.type === "comment" ? "Comment" : "File"
+          }`}
         message={`Are you sure you want to delete this ${selectedItem?.type}?`}
         submessage="This action cannot be undone."
         isLoading={isSubmitting}

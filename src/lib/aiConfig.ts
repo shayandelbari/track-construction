@@ -9,7 +9,7 @@ export interface AIConfig {
 }
 
 export const aiConfig: AIConfig = {
-  model: "gemini-2.0-flash",
+  model: "gemini-2.5-flash",
   baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai/",
   temperature: 1.0,
   maxTokens: 2000,

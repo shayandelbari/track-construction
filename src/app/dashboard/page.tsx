@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useUser, useAuth } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -49,8 +48,53 @@ export default function Dashboard() {
 
   const [isPopupOpen, setIsPopupOpen] = useState(false);
 
+  // Check if user can perform an action based on their role
+  const canPerformAction = useCallback(async (
+    project: ProjectWithRole,
+    requiredRole: ProjectRole
+  ): Promise<boolean> => {
+    if (!user?.id) return false;
+
+    try {
+      // First check the project's role property
+      if (project.role) {
+        const roleValues = {
+          [ProjectRole.OWNER]: 3,
+          [ProjectRole.EDITOR]: 2,
+          [ProjectRole.VIEWER]: 1,
+        };
+
+        const userRoleValue = roleValues[project.role as ProjectRole] || 0;
+        const requiredRoleValue = roleValues[requiredRole] || 0;
+
+        return userRoleValue >= requiredRoleValue;
+      }
+
+      // Fallback to API call if role is not in project object
+      const userRole = await permissionsApi.getRole(
+        project._id.toString(),
+        user.id
+      );
+      if (!userRole) return false;
+
+      const roleValues = {
+        [ProjectRole.OWNER]: 3,
+        [ProjectRole.EDITOR]: 2,
+        [ProjectRole.VIEWER]: 1,
+      };
+
+      const userRoleValue = roleValues[userRole as ProjectRole] || 0;
+      const requiredRoleValue = roleValues[requiredRole] || 0;
+
+      return userRoleValue >= requiredRoleValue;
+    } catch (err) {
+      console.error("Error checking user role:", err);
+      return false;
+    }
+  }, [user?.id]);
+
   // Fetch projects function
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     if (isSignedIn) {
       try {
         setLoading(true);
@@ -93,14 +137,14 @@ export default function Dashboard() {
         setLoading(false);
       }
     }
-  };
+  }, [isSignedIn, getToken, user?.id, showToast, canPerformAction]);
 
   // Fetch projects when component mounts
   useEffect(() => {
     if (isLoaded) {
       fetchProjects();
     }
-  }, [isLoaded, isSignedIn, showToast, getToken]);
+  }, [isLoaded, fetchProjects]);
 
   // Create new project
   const handleCreateProject = async (formData: {
@@ -171,51 +215,6 @@ export default function Dashboard() {
   // View project details
   const handleViewProject = (project: ProjectWithRole) => {
     router.push(`/projects/${project._id}`);
-  };
-
-  // Check if user can perform an action based on their role
-  const canPerformAction = async (
-    project: ProjectWithRole,
-    requiredRole: ProjectRole
-  ): Promise<boolean> => {
-    if (!user?.id) return false;
-
-    try {
-      // First check the project's role property
-      if (project.role) {
-        const roleValues = {
-          [ProjectRole.OWNER]: 3,
-          [ProjectRole.EDITOR]: 2,
-          [ProjectRole.VIEWER]: 1,
-        };
-
-        const userRoleValue = roleValues[project.role as ProjectRole] || 0;
-        const requiredRoleValue = roleValues[requiredRole] || 0;
-
-        return userRoleValue >= requiredRoleValue;
-      }
-
-      // Fallback to API call if role is not in project object
-      const userRole = await permissionsApi.getRole(
-        project._id.toString(),
-        user.id
-      );
-      if (!userRole) return false;
-
-      const roleValues = {
-        [ProjectRole.OWNER]: 3,
-        [ProjectRole.EDITOR]: 2,
-        [ProjectRole.VIEWER]: 1,
-      };
-
-      const userRoleValue = roleValues[userRole as ProjectRole] || 0;
-      const requiredRoleValue = roleValues[requiredRole] || 0;
-
-      return userRoleValue >= requiredRoleValue;
-    } catch (err) {
-      console.error("Error checking user role:", err);
-      return false;
-    }
   };
 
   // Edit project

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useUser, useAuth } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
@@ -111,14 +111,7 @@ export default function ProjectPage() {
     }
   }, [isLoaded, isSignedIn, params.id, showToast, user?.id, getToken]);
 
-  useEffect(() => {
-    if (params.id) {
-      fetchProjectDetails();
-      fetchFiles();
-    }
-  }, [params.id]);
-
-  const fetchProjectDetails = async () => {
+  const fetchProjectDetails = useCallback(async () => {
     try {
       setLoading(true);
       const token = await getToken();
@@ -144,9 +137,9 @@ export default function ProjectPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [params.id, getToken, user?.id, showToast]);
 
-  const fetchFiles = async () => {
+  const fetchFiles = useCallback(async () => {
     try {
       setLoadingFiles(true);
       const token = await getToken();
@@ -160,7 +153,7 @@ export default function ProjectPage() {
     } finally {
       setLoadingFiles(false);
     }
-  };
+  }, [params.id, getToken, showToast]);
 
   // Handle project deletion
   const handleDeleteProject = async () => {
@@ -368,7 +361,7 @@ export default function ProjectPage() {
     }
   };
 
-  const fetchProjectUsers = async () => {
+  const fetchProjectUsers = useCallback(async () => {
     if (!project) return;
 
     try {
@@ -384,7 +377,14 @@ export default function ProjectPage() {
     } finally {
       setLoadingUsers(false);
     }
-  };
+  }, [project, getToken, showToast]);
+
+  useEffect(() => {
+    if (params.id) {
+      fetchProjectDetails();
+      fetchFiles();
+    }
+  }, [params.id, fetchFiles, fetchProjectDetails]);
 
   const handleUpdateUserRole = async (userId: string, newRole: ProjectRole) => {
     if (!project) return;
@@ -439,7 +439,7 @@ export default function ProjectPage() {
     if (showShareModal) {
       fetchProjectUsers();
     }
-  }, [showShareModal]);
+  }, [showShareModal, fetchProjectUsers]);
 
   if (!isLoaded) {
     return (
@@ -596,6 +596,8 @@ export default function ProjectPage() {
                                         user.username ||
                                         "User"
                                       }
+                                      width={32}
+                                      height={32}
                                       className="w-8 h-8 rounded-full flex-shrink-0"
                                     />
                                     <div className="min-w-0">
@@ -624,6 +626,8 @@ export default function ProjectPage() {
                                       alt={
                                         user.fullName || user.username || "User"
                                       }
+                                      width={32}
+                                      height={32}
                                       className="w-8 h-8 rounded-full flex-shrink-0"
                                     />
                                     <div className="min-w-0">
@@ -667,6 +671,8 @@ export default function ProjectPage() {
                                           projectUser.username ||
                                           "User"
                                         }
+                                        width={32}
+                                        height={32}
                                         className="w-8 h-8 rounded-full flex-shrink-0"
                                       />
                                       <div className="min-w-0">
@@ -854,6 +860,8 @@ export default function ProjectPage() {
                 alt={
                   selectedUser?.firstName || selectedUser?.username || "User"
                 }
+                width={40}
+                height={40}
                 className="w-10 h-10 rounded-full"
               />
               <div>
@@ -921,6 +929,8 @@ export default function ProjectPage() {
                 alt={
                   selectedUser?.firstName || selectedUser?.username || "User"
                 }
+                width={40}
+                height={40}
                 className="w-10 h-10 rounded-full"
               />
               <div>
@@ -975,6 +985,8 @@ export default function ProjectPage() {
                 alt={
                   selectedUser?.firstName || selectedUser?.username || "User"
                 }
+                width={40}
+                height={40}
                 className="w-10 h-10 rounded-full"
               />
               <div>

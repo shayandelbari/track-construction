@@ -170,6 +170,8 @@ export default function SettingsPage() {
             <Image
               src={settings.imageUrl}
               alt="Profile"
+              width={128}
+              height={128}
               className="w-32 h-32 rounded-full mx-auto mb-4"
             />
             <p className="text-sm text-muted-foreground">
