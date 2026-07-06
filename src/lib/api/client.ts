@@ -1,13 +1,20 @@
 import axios, { AxiosInstance, AxiosRequestConfig } from "axios";
 
-// Get the base URL from environment or use a default
-const baseURL = process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";
+const isBrowser = typeof window !== "undefined";
+
+// Keep browser requests relative so Clerk session cookies remain same-origin.
+const baseURL = isBrowser
+  ? undefined
+  : process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";
 
 export class ApiClient {
   protected api: AxiosInstance;
 
   constructor() {
-    this.api = axios.create({ baseURL });
+    this.api = axios.create({
+      baseURL,
+      withCredentials: true,
+    });
   }
 
   protected getHeaders(
